@@ -1,6 +1,6 @@
 {
  "manifest_version": 2,
- "name": "Powerful Download (PD7)",
+ "name": "Powerful Download",
  "version": "3.2",
  "browser_specific_settings": {
   "gecko": {

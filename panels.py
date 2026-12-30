@@ -167,7 +167,7 @@ class Panels:
         if t.id in self.panels:
             self.panels[t.id]["win"].lift()
             return
-        win, body = self.popup_window("PD7")
+        win, body = self.popup_window("Powerful Download")
         win.attributes("-topmost", False)
         back = self.palette()[0]
         tabs = ttk.Notebook(body)

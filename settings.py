@@ -182,7 +182,7 @@ class Dialogs:
         styles, sizes, names = [False, True], list(range(8, 19)), []
         styles_box.insert("end", T("عادي"), T("عريض"))
         sizes_box.insert("end", *sizes)
-        sample = tk.Label(win, text="مدير التحميل PD7\nAaBbCc ÆØÅ 0123456789", bg=field, fg=text,
+        sample = tk.Label(win, text="Powerful Download\nAaBbCc ÆØÅ 0123456789", bg=field, fg=text,
                           width=34, height=4)
         sample.grid(row=3, column=0, columnspan=3, sticky="ew", padx=4, pady=8)
 

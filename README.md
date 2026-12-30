@@ -1,4 +1,4 @@
-# Powerful Download (PD7)
+# Powerful Download
 
 Free, open-source download manager for Windows. [العربية](#arabic)
 

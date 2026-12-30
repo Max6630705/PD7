@@ -5,8 +5,8 @@ const send = async (body) => {
 const badge = (text) => browser.browserAction.setBadgeText({ text });
 
 browser.runtime.onInstalled.addListener(() => {
-  browser.contextMenus.create({ id: "file", title: "تحميل عبر PD7", contexts: ["link", "image", "audio", "video"] });
-  browser.contextMenus.create({ id: "video", title: "تحميل فيديو الصفحة عبر PD7", contexts: ["page", "video"] });
+  browser.contextMenus.create({ id: "file", title: "تحميل عبر Powerful Download", contexts: ["link", "image", "audio", "video"] });
+  browser.contextMenus.create({ id: "video", title: "تحميل فيديو الصفحة عبر Powerful Download", contexts: ["page", "video"] });
 });
 
 browser.contextMenus.onClicked.addListener(async (info) => {

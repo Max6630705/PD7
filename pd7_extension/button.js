@@ -1,6 +1,6 @@
 // زر عائم يظهر فوق الفيديو
 const button = document.createElement("button");
-const LABEL = "⬇ تحميل عبر PD7";
+const LABEL = "⬇ تحميل عبر Powerful Download";
 button.textContent = LABEL;
 button.style.cssText = "position:fixed;z-index:2147483647;display:none;background:#2f6f5e;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:14px Segoe UI,sans-serif;cursor:pointer;direction:rtl";
 let closed = "";
@@ -8,7 +8,7 @@ let closed = "";
 button.addEventListener("click", (event) => {
   event.stopPropagation();
   chrome.runtime.sendMessage("download", (ok) => {
-    button.textContent = ok ? "✓ أُرسل إلى PD7" : "✖ PD7 غير مشغل";
+    button.textContent = ok ? "✓ أُرسل إلى Powerful Download" : "✖ Powerful Download غير مشغل";
     setTimeout(() => { closed = location.href; button.style.display = "none"; button.textContent = LABEL; }, 2500);
   });
 });

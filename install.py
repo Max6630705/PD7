@@ -122,10 +122,11 @@ def install_program(target):
 def make_shortcut(place, target):
     """place: ‏Desktop أو Programs (قائمة ابدأ). المسارات تمر عبر متغيرات البيئة."""
     script = ("$folder = [Environment]::GetFolderPath($env:PD7_PLACE); "
-              "$link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder 'Powerful Download PD7.lnk')); "
+              "$link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder 'Powerful Download.lnk')); "
               "$link.TargetPath = $env:PD7_TARGET; "
               "$link.WorkingDirectory = Split-Path $env:PD7_TARGET; "
-              "$link.Save()")
+              "$link.Save(); "
+              "Remove-Item -LiteralPath (Join-Path $folder 'Powerful Download PD7.lnk') -ErrorAction SilentlyContinue")
     try:
         done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                               env={**os.environ, "PD7_PLACE": place, "PD7_TARGET": target},
@@ -138,7 +139,7 @@ def make_shortcut(place, target):
 
 def register_uninstall(target, version):
     """يُظهر البرنامج في قائمة البرامج المثبتة مع زر إلغاء التثبيت."""
-    values = {"DisplayName": "Powerful Download (PD7)", "DisplayVersion": version, "DisplayIcon": target,
+    values = {"DisplayName": "Powerful Download", "DisplayVersion": version, "DisplayIcon": target,
               "InstallLocation": os.path.dirname(target), "UninstallString": f'"{target}" --uninstall'}
     try:
         import winreg
@@ -171,8 +172,8 @@ def forget_registry():
 
 def remove_shortcuts():
     script = ("foreach ($place in 'Desktop','Programs') { "
-              "Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath($place)) 'Powerful Download PD7.lnk') "
-              "-ErrorAction SilentlyContinue }")
+              "Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath($place)) 'Powerful Download.lnk'),"
+              "(Join-Path ([Environment]::GetFolderPath($place)) 'Powerful Download PD7.lnk') -ErrorAction SilentlyContinue }")
     try:
         subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=30, capture_output=True)
