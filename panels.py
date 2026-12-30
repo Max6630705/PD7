@@ -54,7 +54,8 @@ def clean(name):
 
 
 def fetch_info(url):
-    import yt_dlp
+    import engine
+    yt_dlp = engine.load()
     options = {"quiet": True, "noplaylist": True, "no_warnings": True}
     if proxy_url() is not None:
         options["proxy"] = proxy_url()

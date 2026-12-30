@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 from lang import T, LANG, LANGS, RTL, HELP, CONFIG
 from panels import Panels
 from guide import Guide
+import engine
 from tools import Tools, add_to_path
 from install import Installer, needs_install, copy_program, uninstall, installed_target
 from settings import Dialogs, DEFAULTS as SETTINGS, NET, request, set_network, proxy_url, captured, connections_for, play
@@ -187,7 +188,7 @@ class Task:
                 self.stop.wait(2 * failures)
 
     def video(self):
-        import yt_dlp
+        yt_dlp = engine.load()
         self.sort_folder("فيديو")
 
         class Quiet:
@@ -373,7 +374,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = "5.3"
+VERSION = engine.app = "5.4"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -767,13 +768,12 @@ class Extras:
             else:
                 lines.append(f"Powerful Download {VERSION}: {T('لم يُنشر على GitHub بعد')}")
             try:
-                from yt_dlp.version import __version__ as current
+                current, fresh = engine.update()
             except ImportError:
                 lines.append(f"yt-dlp: {T('غير مثبت')}")
             else:
-                newest = latest("https://pypi.org/pypi/yt-dlp/json")["info"]["version"]
-                if numbers(newest) > numbers(current):
-                    lines.append(f"yt-dlp: {T('يتوفر إصدار أحدث')} ({newest})\n{T('للتحديث: اخرج من البرنامج وشغّل build من جديد.')}")
+                if fresh:
+                    lines.append(f"yt-dlp {current}: {T('تم تنزيل التحديث. أغلق البرنامج من «خروج» ثم افتحه.')}")
                 else:
                     lines.append(f"yt-dlp: {T('محدّث')} ({current})")
             return "\n\n".join(lines), asset
@@ -840,6 +840,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         # شريط العنوان الداكن للنافذة الرئيسية يُطبّق بعد ظهورها
         self.bind("<Map>", lambda e: e.widget is self and self.after(100, lambda: self.title_bar(self)), add="+")
         self.autostart()
+        self.after(5000, self.auto_engine)
         if "--hidden" in sys.argv:
             self.withdraw()
         elif "--installed" in sys.argv:  # أول تشغيل بعد التثبيت: الدليل دائماً
@@ -856,6 +857,17 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         self.store()
         self.show()
         self.after(600, self.prepare_tools, self.first_guide)
+
+    def auto_engine(self):
+        """يحدّث أداة الفيديو بصمت عند التشغيل ثم مرة كل يوم."""
+        def work():
+            try:
+                engine.update()
+            except Exception:
+                pass  # بلا اتصال أو تعذر التنزيل: تبقى النسخة الحالية
+
+        threading.Thread(target=work, daemon=True).start()
+        self.after(24 * 3600 * 1000, self.auto_engine)
 
     def first_guide(self):
         """دليل الإضافة مرة واحدة بعد كل تثبيت أو إصدار جديد."""

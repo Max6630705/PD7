@@ -23,6 +23,7 @@ If Windows SmartScreen appears, choose **More info**, then **Run anyway**.
 
 - Segmented downloads with pause, resume and a queue
 - Video downloads from streaming sites with quality selection, via [yt-dlp](https://github.com/yt-dlp/yt-dlp)
+- The video engine (yt-dlp) updates itself from PyPI, with checksum verification, without rebuilding the app
 - Browser extensions for Chrome, Edge and Firefox to capture downloads
 - Interface in several languages, including Arabic
 - Installs and uninstalls like a normal Windows program

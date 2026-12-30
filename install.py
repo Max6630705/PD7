@@ -276,6 +276,7 @@ def uninstall(close_running):
         if local:  # أدوات الفيديو التي نزّلها البرنامج
             for name in ("PowerfulDownload", "PD7"):
                 shutil.rmtree(os.path.join(local, name, "tools"), ignore_errors=True)
+                shutil.rmtree(os.path.join(local, name, "ytdlp"), ignore_errors=True)
         forget_registry()
         if data:
             delete_user_data()
