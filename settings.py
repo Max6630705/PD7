@@ -135,7 +135,7 @@ class Dialogs:
     """يُضاف إلى App."""
 
     def palette(self):
-        return (("#172624", "#1f332f", "#e3ece9") if self.cfg["dark"] else ("#f2f4f1", "white", "#111827"))
+        return (("#202327", "#2a2e34", "#e6e8eb") if self.cfg["dark"] else ("#f3f4f6", "white", "#111827"))
 
     def window(self, title):
         win = tk.Toplevel(self, bg=self.palette()[0], padx=10, pady=10)
@@ -168,8 +168,8 @@ class Dialogs:
             frame = ttk.Frame(win)
             frame.grid(row=1, column=number, padx=4, pady=4, sticky="ns")
             box = tk.Listbox(frame, width=width, height=9, exportselection=False, activestyle="none",
-                             bg=field, fg=text, selectbackground="#3f7a6b", selectforeground="white",
-                             relief="flat", highlightthickness=1, highlightbackground="#3a544f")
+                             bg=field, fg=text, selectbackground="#56606e", selectforeground="white",
+                             relief="flat", highlightthickness=1, highlightbackground="#4a5059")
             scroll = ttk.Scrollbar(frame, orient="vertical", command=box.yview)
             box.configure(yscrollcommand=scroll.set)
             box.pack(side="left", fill="y")

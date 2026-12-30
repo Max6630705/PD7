@@ -6,6 +6,12 @@ LANGS = {"ar": "العربية", "en": "English", "no": "Norsk", "fr": "Françai
 ORDER = ("en", "no", "fr", "de", "es", "tr")
 
 TABLE = """
+تأكيد الحذف|Confirm delete|Bekreft sletting|Confirmer la suppression|Löschen bestätigen|Confirmar eliminación|Silmeyi onayla
+حذف المحدد من القائمة؟|Remove the selected items from the list?|Fjerne de valgte fra listen?|Retirer la sélection de la liste ?|Auswahl aus der Liste entfernen?|¿Quitar la selección de la lista?|Seçilenler listeden kaldırılsın mı?
+حذف الملفات من القرص أيضاً|Also delete the files from disk|Slett også filene fra disken|Supprimer aussi les fichiers du disque|Dateien auch vom Datenträger löschen|Eliminar también los archivos del disco|Dosyaları diskten de sil
+عدم إظهار هذه النافذة ثانية|Do not show this window again|Ikke vis dette vinduet igjen|Ne plus afficher cette fenêtre|Dieses Fenster nicht mehr anzeigen|No volver a mostrar esta ventana|Bu pencereyi bir daha gösterme
+تأكيد قبل الحذف|Confirm before deleting|Bekreft før sletting|Confirmer avant de supprimer|Vor dem Löschen bestätigen|Confirmar antes de eliminar|Silmeden önce onayla
+⚠ هذا الملف محمل سابقاً|⚠ This file was already downloaded|⚠ Denne filen er allerede lastet ned|⚠ Ce fichier a déjà été téléchargé|⚠ Diese Datei wurde bereits heruntergeladen|⚠ Este archivo ya se descargó|⚠ Bu dosya daha önce indirildi
 سحب وإفلات الملف|Drag and drop the file|Dra og slipp filen|Glisser-déposer le fichier|Datei ziehen und ablegen|Arrastrar y soltar el archivo|Dosyayı sürükle bırak
 Powerful Download - مدير التحميل|Powerful Download - Download Manager|Powerful Download - Nedlastingsbehandler|Powerful Download - Gestionnaire de téléchargements|Powerful Download - Download-Manager|Powerful Download - Gestor de descargas|Powerful Download - İndirme Yöneticisi
 تحديث الآن؟ سيُغلق البرنامج لبدء التثبيت.|Update now? The program will close to start the installation.|Oppdatere nå? Programmet lukkes for å starte installasjonen.|Mettre à jour maintenant ? Le programme se fermera pour lancer l'installation.|Jetzt aktualisieren? Das Programm wird geschlossen, um die Installation zu starten.|¿Actualizar ahora? El programa se cerrará para iniciar la instalación.|Şimdi güncellensin mi? Kurulumu başlatmak için program kapanacak.

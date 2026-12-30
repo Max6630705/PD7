@@ -364,7 +364,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = "4.9"
+VERSION = "5.0"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".pd7_error.log")
 UPDATE_REPO = "Max6630705/PD7"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -408,7 +408,7 @@ def numbers(version):
 
 
 class Extras:
-    DEFAULTS = {"progress_window": True, "popup": True, "sound": True, "watch": False, "sort_folders": False, "ask_info": True,
+    DEFAULTS = {"progress_window": True, "popup": True, "sound": True, "watch": False, "sort_folders": False, "ask_info": True, "confirm_delete": True,
                 "proxy": "", "small": False, "font": 10, **SETTINGS}
     SORTS = {"added": "تاريخ الإضافة", "name": "الملف", "size": "الحجم", "status": "الحالة",
              "progress": "التقدم", "speed": "السرعة"}
@@ -419,6 +419,7 @@ class Extras:
         for key, value in self.DEFAULTS.items():
             self.cfg.setdefault(key, value)
         self.events = queue.Queue()
+        self.drops, self.watching, self.away = [], None, 0
         self.sort_key, self.sort_reverse = "added", False
         self.query, self.shutdown = "", tk.BooleanVar(value=False)
         try:
@@ -427,21 +428,107 @@ class Extras:
             self.last_clip = ""
 
     def bar_item(self, title, menu):
-        item = tk.Label(self.menubar, text=title, bg="#24403b", fg="white", padx=self.px(10), pady=self.px(3))
+        item = tk.Label(self.menubar, text=title, bg="#2f333a", fg="white", padx=self.px(10), pady=self.px(3))
         item.pack(side="left")
+        for event in ("<Enter>", "<Button-1>"):
+            item.bind(event, lambda e: self.open_drop(item, menu))
 
-        def open_menu(event):
-            item.config(bg="#3f7a6b")
-            try:
-                menu.tk_popup(item.winfo_rootx(), item.winfo_rooty() + item.winfo_height())
-            finally:
-                item.config(bg="#24403b")
+    # قوائم خاصة: قوائم ويندوز لا تُفتح بمرور السهم
+    def open_drop(self, item, menu):
+        if self.drops and self.drops[0][1] is item:
+            return
+        self.close_drops()
+        item.config(bg="#56606e")
+        self.show_drop(menu, item, item.winfo_rootx(), item.winfo_rooty() + item.winfo_height())
+        self.away = 0
+        self.watch_drops()
 
-        item.bind("<Button-1>", open_menu)
-        item.bind("<Enter>", lambda e: item.config(bg="#4a8c7b"))
-        item.bind("<Leave>", lambda e: item.config(bg="#24403b"))
+    def close_drops(self, level=0):
+        while len(self.drops) > level:
+            window, owner = self.drops.pop()
+            window.destroy()
+            if not self.drops and owner.winfo_exists():
+                owner.config(bg="#2f333a")
+
+    def watch_drops(self):
+        """تُغلق القائمة حين يبتعد السهم عنها قليلاً."""
+        if self.watching:
+            self.after_cancel(self.watching)
+            self.watching = None
+        if not self.drops:
+            return
+        x, y = self.winfo_pointerxy()
+        inside = any(w.winfo_rootx() <= x < w.winfo_rootx() + w.winfo_width()
+                     and w.winfo_rooty() <= y < w.winfo_rooty() + w.winfo_height()
+                     for w in [d[0] for d in self.drops] + [self.drops[0][1]])
+        self.away = 0 if inside else self.away + 1
+        if self.away >= 4:
+            self.close_drops()
+        else:
+            self.watching = self.after(100, self.watch_drops)
+
+    def show_drop(self, menu, owner, x, y):
+        post = str(menu.cget("postcommand"))
+        if post:
+            self.tk.call(post)
+        back, field, text = self.palette()
+        line = "#4a5059" if self.cfg["dark"] else "#c9cdd2"
+        level = len(self.drops)
+        window = tk.Toplevel(self)
+        window.overrideredirect(True)
+        window.attributes("-topmost", True)
+        frame = tk.Frame(window, bg=field, highlightthickness=1, highlightbackground=line)
+        frame.pack()
+        last = menu.index("end")
+        for i in range(0 if last is None else last + 1):
+            kind = menu.type(i)
+            if kind == "separator":
+                tk.Frame(frame, height=1, bg=line).pack(fill="x", pady=2)
+                continue
+            label = menu.entrycget(i, "label")
+            off = str(menu.entrycget(i, "state")) == "disabled"
+            if kind in ("checkbutton", "radiobutton"):
+                value = str(self.getvar(str(menu.entrycget(i, "variable"))))
+                on = value == str(menu.entrycget(i, "value")) if kind == "radiobutton" else value in ("1", "True")
+                label = ("✓ " if on else "    ") + label
+            elif kind == "cascade":
+                label += "  ◂" if RTL else "  ▸"
+            row = tk.Label(frame, text=label, anchor="e" if RTL else "w", bg=field,
+                           fg="#8b9096" if off else text, padx=self.px(14), pady=self.px(3))
+            row.pack(fill="x")
+
+            def enter(event, i=i, row=row, kind=kind, off=off):
+                self.close_drops(level + 1)
+                if off:
+                    return
+                row.config(bg="#56606e", fg="white")
+                if kind == "cascade":
+                    sub = self.nametowidget(str(menu.entrycget(i, "menu")))
+                    right = window.winfo_rootx() + window.winfo_width()
+                    self.show_drop(sub, row, right, row.winfo_rooty())
+                    child = self.drops[-1][0]
+                    if right + child.winfo_reqwidth() > self.winfo_screenwidth():
+                        child.geometry(f"+{window.winfo_rootx() - child.winfo_reqwidth()}+{row.winfo_rooty()}")
+
+            def leave(event, row=row, off=off):
+                row.config(bg=field, fg="#8b9096" if off else text)
+
+            def click(event, i=i, kind=kind, off=off):
+                if not off and kind != "cascade":
+                    self.close_drops()
+                    self.after(10, lambda: menu.invoke(i))
+
+            row.bind("<Enter>", enter)
+            row.bind("<Leave>", leave)
+            row.bind("<ButtonRelease-1>", click)
+        window.update_idletasks()
+        x = max(0, min(x, self.winfo_screenwidth() - window.winfo_reqwidth()))
+        y = max(0, min(y, self.winfo_screenheight() - window.winfo_reqheight()))
+        window.geometry(f"+{x}+{y}")
+        self.drops.append((window, owner))
 
     def build_menus(self):
+        self.close_drops()
         if "menu_top" in self.__dict__:
             self.menu_top.destroy()
         for child in self.menubar.winfo_children():
@@ -515,6 +602,7 @@ class Extras:
         check(settings, "التشغيل مع Windows", "autostart")
         check(settings, "نافذة اكتمال التنزيل", "popup")
         check(settings, "نافذة معلومات التحميل قبل البدء", "ask_info")
+        check(settings, "تأكيد قبل الحذف", "confirm_delete")
         check(settings, "صوت عند الاكتمال", "sound")
         check(settings, "مراقبة الحافظة", "watch")
         check(settings, "فرز الملفات في مجلدات حسب النوع", "sort_folders")
@@ -704,8 +792,6 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         width, height = min(self.px(880), int(screen_w * 0.78)), min(self.px(500), int(screen_h * 0.72))
         self.geometry(f"{width}x{height}+{(screen_w - width) // 2}+{max(0, (screen_h - height) // 2 - 20)}")
         self.minsize(min(self.px(640), screen_w), min(self.px(440), screen_h - 80))
-        if os.name == "nt":
-            self.state("zoomed")
         self.icon = tk.PhotoImage(data=ICON)
         self.iconphoto(True, self.icon)
         self.cfg = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"),
@@ -841,7 +927,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         row = self.row_height
         widths = [int(tree.column(c, "width")) for c in self.shown_columns]
         offset = int(float(tree.xview()[0]) * sum(widths))
-        color = "#3a544f" if self.cfg["dark"] else "#cbd5d1"
+        color = "#4a5059" if self.cfg["dark"] else "#d1d5db"
         state = (width, height, top, row, offset, color, tuple(widths))
         if state == self.grid_state:
             return
@@ -893,11 +979,11 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
 
     def style(self):
         dark = self.cfg["dark"]
-        back, field, text, head = (("#172624", "#1f332f", "#e3ece9", "#2f4f4a") if dark
-                                   else ("#f2f4f1", "white", "#111827", "#e0e9e5"))
+        back, field, text, head = (("#202327", "#2a2e34", "#e6e8eb", "#3c4149") if dark
+                                   else ("#f3f4f6", "white", "#111827", "#e2e5e9"))
         self.configure(bg=back)
-        for option, color in (("background", field), ("foreground", text), ("activeBackground", "#3f7a6b"),
-                              ("activeForeground", "white"), ("selectColor", text), ("disabledForeground", "#8a9995")):
+        for option, color in (("background", field), ("foreground", text), ("activeBackground", "#56606e"),
+                              ("activeForeground", "white"), ("selectColor", text), ("disabledForeground", "#8b9096")):
             self.option_add(f"*Menu.{option}", color)
         s = ttk.Style(self)
         s.theme_use("clam")
@@ -914,21 +1000,21 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             s.map(widget, background=[("active", back)])
         s.configure("TEntry", fieldbackground=field, foreground=text)
         # حدود هادئة بدل الحدود البيضاء الافتراضية
-        line = "#3a544f" if dark else "#c3d3cd"
-        s.configure(".", bordercolor=line, lightcolor=back, darkcolor=back, focuscolor="#5f9e8c")
+        line = "#4a5059" if dark else "#c9cdd2"
+        s.configure(".", bordercolor=line, lightcolor=back, darkcolor=back, focuscolor="#8a94a3")
         for widget in ("TEntry", "TCombobox", "TSpinbox"):
             s.configure(widget, bordercolor=line, lightcolor=field, darkcolor=field, arrowcolor=text)
-            s.map(widget, bordercolor=[("focus", "#5f9e8c")], lightcolor=[("focus", field)])
+            s.map(widget, bordercolor=[("focus", "#8a94a3")], lightcolor=[("focus", field)])
         for widget in ("TButton", "TNotebook.Tab", "Treeview.Heading", "TScrollbar"):
             s.configure(widget, bordercolor=line, lightcolor=head, darkcolor=head)
         s.map("TEntry", fieldbackground=[("readonly", field)], foreground=[("readonly", text)])
         # لون المرور فوق الأزرار، حتى لا تتحول إلى أبيض ويختفي نصها
-        hover = "#3f7a6b" if dark else "#c5ddd4"
+        hover = "#56606e" if dark else "#d3d7dc"
         s.configure("TButton", background=head, foreground=text)
-        s.map("TButton", background=[("disabled", back), ("pressed", "#2f6f5e"), ("active", hover)],
-              foreground=[("disabled", "#8a9995"), ("pressed", "white"), ("active", "white" if dark else text)])
+        s.map("TButton", background=[("disabled", back), ("pressed", "#4a5563"), ("active", hover)],
+              foreground=[("disabled", "#8b9096"), ("pressed", "white"), ("active", "white" if dark else text)])
         for edge in ("lightcolor", "darkcolor"):
-            s.map("TButton", **{edge: [("pressed", "#2f6f5e"), ("active", hover)]})
+            s.map("TButton", **{edge: [("pressed", "#4a5563"), ("active", hover)]})
         for widget in ("TCombobox", "TSpinbox"):
             s.map(widget, background=[("active", hover)])
         s.configure("TScrollbar", background=head, troughcolor=field, arrowcolor=text)
@@ -936,15 +1022,15 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         s.map("TNotebook.Tab", background=[("selected", field), ("active", hover)])
         # قائمة الاختيار المنسدلة
         for option, color in (("background", field), ("foreground", text),
-                              ("selectBackground", "#3f7a6b"), ("selectForeground", "white")):
+                              ("selectBackground", "#56606e"), ("selectForeground", "white")):
             self.option_add(f"*TCombobox*Listbox.{option}", color)
-        s.configure("Tool.TButton", background="#2f4f4a", foreground="white",
+        s.configure("Tool.TButton", background="#3c4149", foreground="white",
                     padding=(4, 6), borderwidth=0, anchor="center", justify="center")
         # أيقونات الشريط: لون واضح عند المرور وعند النقر
-        shades = [("pressed", "#2a5f50"), ("active", "#4a8c7b")]
-        s.configure("Tool.TButton", bordercolor="#2f4f4a", lightcolor="#2f4f4a", darkcolor="#2f4f4a")
+        shades = [("pressed", "#4a535f"), ("active", "#66717f")]
+        s.configure("Tool.TButton", bordercolor="#3c4149", lightcolor="#3c4149", darkcolor="#3c4149")
         s.map("Tool.TButton", background=shades, lightcolor=shades, darkcolor=shades,
-              foreground=[("disabled", "#8a9995"), ("pressed", "white"), ("active", "white")])
+              foreground=[("disabled", "#8b9096"), ("pressed", "white"), ("active", "white")])
         s.configure("Tool.TButton", width=0, font=font)
         compact = max(8, size - 1)
         s.configure("Compact.Tool.TButton", padding=(2, 4), font=(font[0], compact, font[2]))
@@ -955,14 +1041,14 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         s.configure("Accent.TButton", background="#c4564b", foreground="white",
                     bordercolor="#c4564b", lightcolor="#c4564b", darkcolor="#c4564b")
         s.map("Accent.TButton", background=[("disabled", head)] + coral, lightcolor=coral, darkcolor=coral,
-              foreground=[("disabled", "#8a9995"), ("pressed", "white"), ("active", "white")])
+              foreground=[("disabled", "#8b9096"), ("pressed", "white"), ("active", "white")])
         s.configure("PD7.Horizontal.TProgressbar", background="#5cc48d",
-                    troughcolor="#10201d" if dark else "#dde8e4", bordercolor="#3a544f" if dark else "#c3d3cd",
+                    troughcolor="#17191c" if dark else "#e1e4e8", bordercolor="#4a5059" if dark else "#c9cdd2",
                     lightcolor="#5cc48d", darkcolor="#5cc48d")
         self.after_idle(self.title_bar, self)
         self.row_height = tkfont.nametofont("TkDefaultFont").metrics("linespace") + self.px(12)
         s.configure("Treeview", rowheight=self.row_height, font=font, background=field, fieldbackground=field, foreground=text)
-        s.map("Treeview", background=[("selected", "#3f7a6b")], foreground=[("selected", "white")])
+        s.map("Treeview", background=[("selected", "#56606e")], foreground=[("selected", "white")])
         s.configure("Treeview.Heading", background=head, foreground=text, font=(font[0], size, "bold"))
         s.map("Treeview.Heading", background=[("active", hover)])
         s.configure("Small.Treeview", rowheight=self.row_height - self.px(8))
@@ -972,15 +1058,15 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             self.fit_columns(self.tree.winfo_width())
 
     def build(self):
-        self.menubar = tk.Frame(self, bg="#24403b")
+        self.menubar = tk.Frame(self, bg="#2f333a")
         self.menubar.pack(fill="x")
-        self.toolbar = tk.Frame(self, bg="#2f4f4a")
+        self.toolbar = tk.Frame(self, bg="#3c4149")
         self.toolbar.pack(fill="x")
         height = 60 if self.scale >= 1.45 else 50 if self.scale >= 1.2 else 40
         self.logo_image = tk.PhotoImage(data=LOGOS[height])
-        self.logo = tk.Label(self.toolbar, image=self.logo_image, bg="#2f4f4a", borderwidth=0)
+        self.logo = tk.Label(self.toolbar, image=self.logo_image, bg="#3c4149", borderwidth=0)
         self.logo.pack(side="right", padx=8)
-        bar_ = tk.Frame(self.toolbar, bg="#2f4f4a")
+        bar_ = tk.Frame(self.toolbar, bg="#3c4149")
         bar_.pack(side="left")
         tk.Frame(self, bg="#e0655a", height=max(2, self.px(2))).pack(fill="x")
         self.buttons = []
@@ -1112,8 +1198,6 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
 
     def show(self):
         self.deiconify()
-        if os.name == "nt":
-            self.state("zoomed")
         self.attributes("-topmost", True)  # وإلا قد تظهر خلف النوافذ الأخرى
         self.lift()
         self.focus_force()
@@ -1130,7 +1214,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         note.overrideredirect(True)
         note.attributes("-topmost", True)
         text = T("✓ تمت إضافة التحميل إلى Powerful Download")
-        label = tk.Label(note, text=text, bg="#2f6f5e", fg="white", font=(self.cfg["family"], 11), padx=20, pady=14)
+        label = tk.Label(note, text=text, bg="#4a5563", fg="white", font=(self.cfg["family"], 11), padx=20, pady=14)
         label.pack()
         label.bind("<Button-1>", lambda e: (note.destroy(), self.show()))
         note.update_idletasks()
@@ -1189,8 +1273,14 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             widget.grid(row=row, column=0, sticky="e", pady=2)
         ttk.Checkbutton(body, text=T("تذكر هذا المجلد لهذه الفئة"), variable=keep).grid(
             row=len(rows), column=0, sticky="e")
-        if known:
-            ttk.Label(body, text=T("هذا الرابط موجود في القائمة")).grid(row=len(rows) + 1, column=0, columnspan=2)
+        warn = self.warning(body, len(rows) + 1)
+
+        def check(*_):
+            warn(self.downloaded(url=url, path=os.path.join(folder.get(), name.get())), known)
+
+        name.trace_add("write", check)
+        folder.trace_add("write", check)
+        check()
 
         def start(later):
             target = folder.get().strip() or self.cfg["folder"]
@@ -1235,6 +1325,51 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
                 size.set(self.human(length))
 
         self.background(work, done)
+
+    def downloaded(self, url="", video_id="", path=""):
+        """مسار تحميل سابق لنفس الملف إن وجد على القرص."""
+        if path and os.path.isfile(path):
+            return path
+        for t in self.tasks.values():
+            same = (url and t.url == url) or (video_id and f"[{video_id}]" in t.name)
+            if same and t.status == "done" and os.path.isfile(t.path):
+                return t.path
+        return ""
+
+    def warning(self, body, at):
+        """سطر تنبيه أحمر مع زر لفتح مكان الملف. يعيد دالة تحديثه."""
+        back = self.palette()[0]
+        line = tk.Frame(body, bg=back)
+        line.grid(row=at, column=0, columnspan=2)
+        label = tk.Label(line, bg=back, fg="#ff6b5e", wraplength=self.px(380))
+        label.pack()
+        found = [""]
+        button = ttk.Button(line, text=T("فتح المجلد"), style="Mini.TButton", command=lambda: self.reveal(found[0]))
+
+        def show(path, listed=False):
+            found[0] = path
+            if path:
+                label.config(text=T("⚠ هذا الملف محمل سابقاً") + "\n" + path)
+                button.pack(pady=2)
+            else:
+                label.config(text=T("هذا الرابط موجود في القائمة") if listed else "")
+                button.pack_forget()
+
+        return show
+
+    def center(self, win):
+        if not win.winfo_exists():
+            return
+        win.update_idletasks()
+        w, h = win.winfo_reqwidth(), win.winfo_reqheight()
+        screen_w, screen_h = self.winfo_screenwidth(), self.winfo_screenheight()
+        if self.state() in ("normal", "zoomed"):
+            x = self.winfo_rootx() + (self.winfo_width() - w) // 2
+            y = self.winfo_rooty() + (self.winfo_height() - h) // 2
+        else:
+            x, y = (screen_w - w) // 2, (screen_h - h) // 2
+        x, y = max(0, min(x, screen_w - w)), max(0, min(y, screen_h - h - self.px(60)))
+        win.geometry(f"+{x}+{y}")
 
     def open_with(self, path):
         if os.name == "nt" and os.path.exists(path):
@@ -1310,7 +1445,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             ttk.Button(row, text=T(text), command=cmd, style="Mini.TButton").pack(side="right", padx=5)
         if os.path.isfile(t.path):  # مربع صغير في الزاوية لسحب الملف، مثل IDM
             side = self.px(24)
-            handle = tk.Canvas(body, width=side, height=side, bg="#2f6f5e", highlightthickness=0, cursor="hand2")
+            handle = tk.Canvas(body, width=side, height=side, bg="#4a5563", highlightthickness=0, cursor="hand2")
             handle.create_text(side // 2, side // 2, text="✥", fill="white", font=(family, small + 2))
             if self.drag_source(handle, t.path):
                 handle.pack(anchor="w", pady=(8, 0))  # تحت الأزرار، وحده في الزاوية
@@ -1500,11 +1635,37 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
 
     def remove(self):
         chosen = self.selected()
-        if chosen:
-            self.ask(T("حذف"), T("حذف المحدد من القائمة؟ الملفات المكتملة تبقى."),
-                     lambda: self.remove_chosen(chosen))
+        if not chosen:
+            return
+        if not self.cfg["confirm_delete"]:
+            self.remove_chosen(chosen)  # من القائمة فقط، ولا نحذف ملفاً دون سؤال
+            return
+        win, body = self.popup_window(T("تأكيد الحذف"))
+        back, _, text = self.palette()
+        names = "\n".join(t.name or t.url for t in chosen[:5]) + ("\n…" if len(chosen) > 5 else "")
+        tk.Label(body, text=T("حذف المحدد من القائمة؟"), bg=back, fg=text).pack()
+        tk.Label(body, text=names, bg=back, fg=text, wraplength=self.px(360)).pack(pady=4)
+        disk, never = tk.BooleanVar(value=False), tk.BooleanVar(value=False)
+        side = "e" if RTL else "w"
+        ttk.Checkbutton(body, text=T("حذف الملفات من القرص أيضاً"), variable=disk).pack(anchor=side)
+        ttk.Checkbutton(body, text=T("عدم إظهار هذه النافذة ثانية"), variable=never).pack(anchor=side)
 
-    def remove_chosen(self, chosen):
+        def yes():
+            if never.get():
+                self.cfg["confirm_delete"] = False
+                if "confirm_delete" in self.check_vars:
+                    self.check_vars["confirm_delete"].set(False)
+                self.store()
+            from_disk = disk.get()
+            win.destroy()
+            self.remove_chosen(chosen, from_disk)
+
+        row = tk.Frame(body, bg=back)
+        row.pack(pady=(8, 0))
+        ttk.Button(row, text=T("نعم"), command=yes, style="Mini.Accent.TButton").pack(side="right", padx=5)
+        ttk.Button(row, text=T("لا"), command=win.destroy, style="Mini.TButton").pack(side="right", padx=5)
+
+    def remove_chosen(self, chosen, disk=False):
         for t in chosen:
             if t.id not in self.tasks:
                 continue
@@ -1515,6 +1676,12 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
                 continue
             if t.status != "done" and t.kind == "file" and t.parts and os.path.exists(t.temp):
                 os.remove(t.temp)
+            if disk and t.status == "done" and os.path.isfile(t.path):
+                try:
+                    os.remove(t.path)
+                except OSError as e:
+                    messagebox.showerror(T("خطأ"), str(e))
+                    continue
             self.drop(t)
 
     def clear_done(self):

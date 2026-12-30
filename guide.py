@@ -58,9 +58,11 @@ class Guide:
         win.lift()
         win.focus_force()
         back, field, text = self.palette()
+        small = (self.cfg["family"], max(8, self.cfg["font"] - 1))
 
         def label(parent, value, **options):
-            options.setdefault("wraplength", self.px(560))
+            options.setdefault("wraplength", self.px(440))
+            options.setdefault("font", small)
             return tk.Label(parent, text=value, bg=back, fg=text, **options)
 
         label(body, T("أضف البرنامج إلى متصفحك ليلتقط التحميلات، بثلاث خطوات")).pack(pady=(2, 6))
@@ -72,17 +74,17 @@ class Guide:
                 (3, "حمّل الإضافة واختر مجلدها", self.draw_load)):
             card = tk.Frame(steps, bg=back)
             card.pack(side="right" if RTL else "left", padx=5, anchor="n")
-            canvas = tk.Canvas(card, width=self.px(180), height=self.px(96), bg=field, highlightthickness=0)
+            canvas = tk.Canvas(card, width=self.px(140), height=self.px(76), bg=field, highlightthickness=0)
             canvas.pack()
-            draw(canvas, self.px(180), self.px(96))
-            label(card, f"{number}\n{T(caption)}", wraplength=self.px(176), justify="center").pack(pady=4)
+            draw(canvas, self.px(140), self.px(76))
+            label(card, f"{number}\n{T(caption)}", wraplength=self.px(138), justify="center").pack(pady=4)
 
         state = tk.StringVar(value="")
         row = tk.Frame(body, bg=back)
         row.pack(pady=(6, 2))
         found = installed_browsers()
         for name, path, page, folder in found:
-            ttk.Button(row, text=f"{T('فتح')} {name}", style="Accent.TButton",
+            ttk.Button(row, text=f"{T('فتح')} {name}", style="Mini.Accent.TButton",
                        command=lambda p=path, u=page, f=folder, n=name: self.open_browser(n, p, u, f, state)
                        ).pack(side="right" if RTL else "left", padx=4)
         if not found:
@@ -94,12 +96,10 @@ class Guide:
 
         more = tk.Frame(body, bg=back)
         more.pack(pady=4)
-        ttk.Button(more, text=T("نسخ مسار المجلد"), command=copy_folder).pack(side="right", padx=4)
-        ttk.Button(more, text=T("إغلاق"), command=win.destroy).pack(side="right", padx=4)
-        tk.Label(body, textvariable=state, bg=back, fg=text, wraplength=self.px(560)).pack()
-        win.update_idletasks()
-        x = max(0, (win.winfo_screenwidth() - win.winfo_reqwidth()) // 2)
-        win.geometry(f"+{x}+{self.px(30)}")
+        ttk.Button(more, text=T("نسخ مسار المجلد"), command=copy_folder, style="Mini.TButton").pack(side="right", padx=4)
+        ttk.Button(more, text=T("إغلاق"), command=win.destroy, style="Mini.TButton").pack(side="right", padx=4)
+        tk.Label(body, textvariable=state, bg=back, fg=text, wraplength=self.px(440), font=small).pack()
+        self.center(win)
 
     def copy_text(self, value, state, message):
         if not value:
@@ -125,12 +125,12 @@ class Guide:
 
     # رسوم توضيحية مبسطة
     def draw_address(self, c, w, h):
-        c.create_rectangle(8, h * 0.32, w - 8, h * 0.66, outline="#8fb3a8", width=1)
-        c.create_text(w / 2, h * 0.49, text="chrome://extensions", fill=self.palette()[2])
-        c.create_text(w / 2, h * 0.84, text="Ctrl+L   Ctrl+V   Enter", fill="#ff6b5e")
+        c.create_rectangle(8, h * 0.32, w - 8, h * 0.66, outline="#9aa3af", width=1)
+        c.create_text(w / 2, h * 0.49, text="chrome://extensions", font=("Segoe UI", 8), fill=self.palette()[2])
+        c.create_text(w / 2, h * 0.84, text="Ctrl+L  Ctrl+V  Enter", font=("Segoe UI", 8), fill="#ff6b5e")
 
     def draw_toggle(self, c, w, h):
-        c.create_text(w / 2, h * 0.24, text="Developer mode", fill=self.palette()[2])
+        c.create_text(w / 2, h * 0.24, text="Developer mode", font=("Segoe UI", 8), fill=self.palette()[2])
         left, right, r, y = w * 0.43, w * 0.57, h * 0.11, h * 0.66
         c.create_line(left, y, right, y, width=r * 2, capstyle="round", fill="#5cc48d")
         c.create_oval(right - r, y - r, right + r, y + r, fill="white", outline="")
@@ -138,8 +138,8 @@ class Guide:
 
     def draw_load(self, c, w, h):
         c.create_rectangle(w * 0.18, h * 0.14, w * 0.82, h * 0.42, outline="#ff6b5e", width=2)
-        c.create_text(w / 2, h * 0.28, text="Load unpacked", fill=self.palette()[2])
+        c.create_text(w / 2, h * 0.28, text="Load unpacked", font=("Segoe UI", 8), fill=self.palette()[2])
         x, y = w * 0.36, h * 0.48
         c.create_polygon(x, y, x + w * 0.10, y, x + w * 0.14, y + h * 0.08, x + w * 0.28, y + h * 0.08,
                          x + w * 0.28, y + h * 0.28, x, y + h * 0.28, fill="#e8b84a", outline="")
-        c.create_text(w / 2, h * 0.95, text="pd7_extension", fill=self.palette()[2], anchor="s")
+        c.create_text(w / 2, h * 0.95, text="pd7_extension", font=("Segoe UI", 8), fill=self.palette()[2], anchor="s")

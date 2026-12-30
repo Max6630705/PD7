@@ -2,7 +2,7 @@
 const button = document.createElement("button");
 const LABEL = "⬇ تحميل عبر Powerful Download";
 button.textContent = LABEL;
-button.style.cssText = "position:fixed;z-index:2147483647;display:none;background:#2f6f5e;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:14px Segoe UI,sans-serif;cursor:pointer;direction:rtl";
+button.style.cssText = "position:fixed;z-index:2147483647;display:none;background:#4a5563;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:14px Segoe UI,sans-serif;cursor:pointer;direction:rtl";
 let closed = "";
 
 button.addEventListener("click", (event) => {

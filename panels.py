@@ -73,13 +73,14 @@ class Panels:
         win.lift()
         win.focus_force()
         # شعار مصغر أعلى النافذة، ثم جسم النافذة
-        head = tk.Frame(win, bg="#2f4f4a")
+        head = tk.Frame(win, bg="#3c4149")
         head.pack(fill="x")
         self.mini_logo = self.mini_logo or tk.PhotoImage(data=self.logo_data)
-        tk.Label(head, image=self.mini_logo, bg="#2f4f4a", bd=0).pack(side="left", padx=6, pady=2)
+        tk.Label(head, image=self.mini_logo, bg="#3c4149", bd=0).pack(side="left", padx=6, pady=2)
         body = tk.Frame(win, bg=self.palette()[0], padx=10, pady=6)
         body.pack(fill="both")
         self.after_idle(self.title_bar, win)
+        self.after_idle(self.center, win)
         return win, body
 
     # ---------- قبل التحميل ----------
@@ -116,17 +117,26 @@ class Panels:
             size.set(self.human(choice["size"]) if choice["size"] else "؟")
             tag = f" [{found['id']}] {choice['tag']}"
             name.set(clean(found["title"]) + tag)
+            path = os.path.join(folder.get(), f"{name.get()}.{container.get()}")
+            warn(self.downloaded(url=url, video_id=found["id"], path=path), listed)
 
         def start(later):
             choice = chosen()
             os.makedirs(folder.get(), exist_ok=True)
+            base, number = clean(name.get()), 2
+            while os.path.isfile(os.path.join(folder.get(), f"{base}.{container.get()}")):  # لا نتخطى التحميل
+                base, number = f"{clean(name.get())} ({number})", number + 1
             self.new_task("video " + url, force=True, later=later, folder=folder.get(), fixed=True,
-                          fmt=choice["fmt"], container=container.get(), base=clean(name.get()),
-                          name=f"{clean(name.get())}.{container.get()}")
+                          fmt=choice["fmt"], container=container.get(), base=base,
+                          name=f"{base}.{container.get()}")
             win.destroy()
 
+        listed = any(t.url == url and t.kind == "video" for t in self.tasks.values())
+        warn = self.warning(body, len(rows) + 1)
+        warn(self.downloaded(url=url), listed)
+
         row = tk.Frame(body, bg=self.palette()[0])
-        row.grid(row=len(rows) + 1, column=0, columnspan=2)
+        row.grid(row=len(rows) + 2, column=0, columnspan=2)
         buttons = [ttk.Button(row, text=T(text), command=command, state="disabled", style="Mini.TButton") for text, command in
                    (("بدء التحميل", lambda: start(False)), ("التحميل لاحقاً", lambda: start(True)))]
         buttons[0].config(style="Mini.Accent.TButton")
@@ -254,7 +264,7 @@ class Panels:
 
         details.pack(fill="x")
         ttk.Label(details, text=T("أجزاء الملف وحالة كل اتصال")).pack(pady=(4, 1))
-        segments = tk.Canvas(details, height=self.px(10), bg="#10201d" if self.cfg["dark"] else "#dde8e4", highlightthickness=0)
+        segments = tk.Canvas(details, height=self.px(10), bg="#17191c" if self.cfg["dark"] else "#e1e4e8", highlightthickness=0)
         segments.pack(fill="x")
         table = ttk.Treeview(details, columns=("n", "done", "info"), show="headings", height=2, selectmode="none",
                              style="Small.Treeview")
