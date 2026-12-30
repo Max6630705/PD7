@@ -30,7 +30,7 @@ License: MIT, Copyright (c) 2026 Max6630705. See [LICENSE](LICENSE).
 
 Includes third-party components under their own licenses: Python (PSF), Tcl/Tk,
 yt-dlp and yt-dlp-ejs (Unlicense, with MIT/ISC parts), PyInstaller bootloader
-(GPL with bootloader exception), and the libraries yt-dlp depends on.
+(GPL with bootloader exception), the libraries yt-dlp depends on, tkinterdnd2 (MIT) and TkDnD (BSD-style).
 
 <a id="arabic"></a>
 

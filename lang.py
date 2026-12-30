@@ -6,6 +6,7 @@ LANGS = {"ar": "العربية", "en": "English", "no": "Norsk", "fr": "Françai
 ORDER = ("en", "no", "fr", "de", "es", "tr")
 
 TABLE = """
+سحب وإفلات الملف|Drag and drop the file|Dra og slipp filen|Glisser-déposer le fichier|Datei ziehen und ablegen|Arrastrar y soltar el archivo|Dosyayı sürükle bırak
 Powerful Download - مدير التحميل|Powerful Download - Download Manager|Powerful Download - Nedlastingsbehandler|Powerful Download - Gestionnaire de téléchargements|Powerful Download - Download-Manager|Powerful Download - Gestor de descargas|Powerful Download - İndirme Yöneticisi
 تحديث الآن؟ سيُغلق البرنامج لبدء التثبيت.|Update now? The program will close to start the installation.|Oppdatere nå? Programmet lukkes for å starte installasjonen.|Mettre à jour maintenant ? Le programme se fermera pour lancer l'installation.|Jetzt aktualisieren? Das Programm wird geschlossen, um die Installation zu starten.|¿Actualizar ahora? El programa se cerrará para iniciar la instalación.|Şimdi güncellensin mi? Kurulumu başlatmak için program kapanacak.
 تحديث البرنامج|Program update|Programoppdatering|Mise à jour du programme|Programmaktualisierung|Actualización del programa|Program güncellemesi
@@ -244,6 +245,13 @@ Powerful Download - مدير التحميل|Powerful Download - Download Manager
 تعذر تنزيل أدوات الفيديو. تحقق من الإنترنت|Could not download video tools. Check your internet connection|Kunne ikke laste ned videoverktøy. Sjekk internett|Échec du téléchargement. Vérifiez la connexion|Download fehlgeschlagen. Internetverbindung prüfen|No se pudieron descargar. Revisa la conexión|İndirilemedi. İnternet bağlantısını kontrol edin
 إخفاء|Hide|Skjul|Masquer|Ausblenden|Ocultar|Gizle
 إعادة المحاولة|Retry|Prøv igjen|Réessayer|Erneut versuchen|Reintentar|Yeniden dene
+فتح بواسطة|Open with|Åpne med|Ouvrir avec|Öffnen mit|Abrir con|Birlikte aç
+اسحب الملف من هنا|Drag the file from here|Dra filen herfra|Faites glisser le fichier d'ici|Datei von hier ziehen|Arrastra el archivo desde aquí|Dosyayı buradan sürükleyin
+الفئة|Category|Kategori|Catégorie|Kategorie|Categoría|Kategori
+الوصف|Description|Beskrivelse|Description|Beschreibung|Descripción|Açıklama
+تذكر هذا المجلد لهذه الفئة|Remember this folder for this category|Husk denne mappen for kategorien|Mémoriser ce dossier pour la catégorie|Diesen Ordner für die Kategorie merken|Recordar esta carpeta para la categoría|Bu klasörü bu kategori için hatırla
+نافذة معلومات التحميل قبل البدء|Show download info before starting|Vis nedlastingsinfo før start|Afficher les infos avant de télécharger|Download-Info vor dem Start anzeigen|Mostrar información antes de descargar|Başlamadan önce indirme bilgisini göster
+هذا الرابط موجود في القائمة|This link is already in the list|Lenken finnes allerede i listen|Ce lien est déjà dans la liste|Dieser Link ist bereits in der Liste|Este enlace ya está en la lista|Bu bağlantı zaten listede
 """
 
 HELP = {

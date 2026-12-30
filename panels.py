@@ -76,8 +76,8 @@ class Panels:
         head = tk.Frame(win, bg="#2f4f4a")
         head.pack(fill="x")
         self.mini_logo = self.mini_logo or tk.PhotoImage(data=self.logo_data)
-        tk.Label(head, image=self.mini_logo, bg="#2f4f4a", bd=0).pack(side="left", padx=8, pady=3)
-        body = tk.Frame(win, bg=self.palette()[0], padx=12, pady=8)
+        tk.Label(head, image=self.mini_logo, bg="#2f4f4a", bd=0).pack(side="left", padx=6, pady=2)
+        body = tk.Frame(win, bg=self.palette()[0], padx=10, pady=6)
         body.pack(fill="both")
         self.after_idle(self.title_bar, win)
         return win, body
@@ -89,21 +89,21 @@ class Panels:
         quality, container, state = tk.StringVar(), tk.StringVar(), tk.StringVar(value=T(WAIT))
         size = tk.StringVar(value="؟")
         found = {"choices": [], "title": "", "id": ""}
-        link = ttk.Entry(body, width=52)
+        link = ttk.Entry(body, width=44)
         link.insert(0, url)
         link.config(state="readonly")
         boxes = ttk.Combobox(body, textvariable=quality, state="readonly", width=24)
         kinds = ttk.Combobox(body, textvariable=container, state="readonly", width=8)
         place = tk.Frame(body, bg=self.palette()[0])
-        ttk.Entry(place, textvariable=folder, width=42).pack(side="right")
+        ttk.Entry(place, textvariable=folder, width=34).pack(side="right")
         ttk.Button(place, text="…", width=3, command=lambda: folder.set(
             filedialog.askdirectory(initialdir=folder.get(), parent=win) or folder.get())).pack(side="right", padx=4)
         rows = (("الرابط", link), ("الجودة", boxes), ("الصيغة", kinds),
-                ("الحفظ باسم", ttk.Entry(body, textvariable=name, width=52)), ("مجلد الحفظ", place),
+                ("الحفظ باسم", ttk.Entry(body, textvariable=name, width=44)), ("مجلد الحفظ", place),
                 ("الحجم", ttk.Label(body, textvariable=size)))
         for row, (text, widget) in enumerate(rows):
-            ttk.Label(body, text=T(text)).grid(row=row, column=1, sticky="e", pady=4, padx=(8, 0))
-            widget.grid(row=row, column=0, sticky="e", pady=4)
+            ttk.Label(body, text=T(text)).grid(row=row, column=1, sticky="e", pady=2, padx=(8, 0))
+            widget.grid(row=row, column=0, sticky="e", pady=2)
         ttk.Label(body, textvariable=state, wraplength=self.px(440)).grid(row=len(rows), column=0, columnspan=2, pady=6)
 
         def chosen():
@@ -127,10 +127,10 @@ class Panels:
 
         row = tk.Frame(body, bg=self.palette()[0])
         row.grid(row=len(rows) + 1, column=0, columnspan=2)
-        buttons = [ttk.Button(row, text=T(text), command=command, state="disabled") for text, command in
+        buttons = [ttk.Button(row, text=T(text), command=command, state="disabled", style="Mini.TButton") for text, command in
                    (("بدء التحميل", lambda: start(False)), ("التحميل لاحقاً", lambda: start(True)))]
-        buttons[0].config(style="Accent.TButton")
-        for button in buttons + [ttk.Button(row, text=T("إلغاء"), command=win.destroy)]:
+        buttons[0].config(style="Mini.Accent.TButton")
+        for button in buttons + [ttk.Button(row, text=T("إلغاء"), command=win.destroy, style="Mini.TButton")]:
             button.pack(side="right", padx=5)
         boxes.bind("<<ComboboxSelected>>", picked)
 
