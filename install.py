@@ -10,33 +10,49 @@ from tkinter import ttk, filedialog, messagebox
 
 from lang import T, RTL
 
-REGISTRY = r"Software\PD7"  # يحفظ مكان التثبيت للمستخدم الحالي
-APPS = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PD7"  # قائمة برامج Windows
+REGISTRY = r"Software\Powerful Download"  # يحفظ مكان التثبيت للمستخدم الحالي
+APPS = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PowerfulDownload"  # قائمة برامج Windows
+OLD_KEYS = (r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PD7", r"Software\PD7")  # حتى 5.0
+NAME, EXE = "Powerful Download", "PowerfulDownload.exe"
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def default_target():
     root = os.environ.get("ProgramFiles") or r"C:\Program Files"
-    return os.path.join(root, "PD7", "PD7.exe")
+    return os.path.join(root, NAME, EXE)
 
 
-def old_target():
-    """مكان التثبيت في الإصدارين 3.4 و 3.5."""
-    root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(root, "Programs", "PD7", "PD7.exe")
+def legacy_targets():
+    """أماكن التثبيت بالاسم القديم (حتى 5.0)."""
+    program = os.environ.get("ProgramFiles") or r"C:\Program Files"
+    local = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    found = [saved_target(OLD_KEYS[1]), os.path.join(program, "PD7", "PD7.exe"),
+             os.path.join(local, "Programs", "PD7", "PD7.exe")]
+    return [p for p in dict.fromkeys(found) if p]
+
+
+def upgraded(path):
+    """المكان الجديد المقابل لتثبيت قديم."""
+    folder = os.path.dirname(path)
+    parent = os.path.dirname(folder)
+    if os.path.basename(folder).lower() != "pd7":
+        parent = folder
+    if os.path.basename(parent).lower() == "programs":  # تثبيت 3.4 و 3.5 في AppData
+        return default_target()
+    return os.path.join(parent, NAME, EXE)
 
 
 def target_in(folder):
     folder = os.path.normpath(folder)
-    if os.path.basename(folder).lower() != "pd7":
-        folder = os.path.join(folder, "PD7")
-    return os.path.join(folder, "PD7.exe")
+    if os.path.basename(folder).lower() != NAME.lower():
+        folder = os.path.join(folder, NAME)
+    return os.path.join(folder, EXE)
 
 
-def saved_target():
+def saved_target(where=REGISTRY):
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY) as key:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, where) as key:
             return winreg.QueryValueEx(key, "InstallPath")[0]
     except (ImportError, OSError):
         return None
@@ -53,7 +69,7 @@ def remember_target(path):
 
 def installed_target():
     """مسار النسخة المثبتة إن وجدت."""
-    for path in (saved_target(), default_target(), old_target()):
+    for path in (saved_target(), default_target(), *legacy_targets()):
         if path and os.path.isfile(path):
             return path
     return None
@@ -121,15 +137,15 @@ def install_program(target):
 
 def make_shortcut(place, target):
     """place: ‏Desktop أو Programs (قائمة ابدأ). المسارات تمر عبر متغيرات البيئة."""
-    script = ("$folder = [Environment]::GetFolderPath($env:PD7_PLACE); "
+    script = ("$folder = [Environment]::GetFolderPath($env:APP_PLACE); "
               "$link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder 'Powerful Download.lnk')); "
-              "$link.TargetPath = $env:PD7_TARGET; "
-              "$link.WorkingDirectory = Split-Path $env:PD7_TARGET; "
+              "$link.TargetPath = $env:APP_TARGET; "
+              "$link.WorkingDirectory = Split-Path $env:APP_TARGET; "
               "$link.Save(); "
               "Remove-Item -LiteralPath (Join-Path $folder 'Powerful Download PD7.lnk') -ErrorAction SilentlyContinue")
     try:
         done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                              env={**os.environ, "PD7_PLACE": place, "PD7_TARGET": target},
+                              env={**os.environ, "APP_PLACE": place, "APP_TARGET": target},
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=30,
                               capture_output=True)
         return done.returncode == 0
@@ -153,12 +169,24 @@ def register_uninstall(target, version):
         pass
 
 
+def forget_old_keys():
+    try:
+        import winreg
+    except ImportError:
+        return
+    for key in OLD_KEYS:
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+        except OSError:
+            pass
+
+
 def forget_registry():
     try:
         import winreg
     except ImportError:
         return
-    for key in (APPS, REGISTRY):
+    for key in (APPS, REGISTRY, *OLD_KEYS):
         try:
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
         except OSError:
@@ -215,14 +243,15 @@ def delete_later(exe):
 def delete_user_data():
     """الإعدادات وقائمة التحميلات ونسخة الإضافة. لا يمس الملفات المحمّلة."""
     home = os.path.expanduser("~")
-    for name in (".sahab_downloads.json", ".sahab_config.json", ".pd7_error.log"):
+    for name in (".sahab_downloads.json", ".sahab_config.json", ".powerful_download_error.log", ".pd7_error.log"):
         try:
             os.remove(os.path.join(home, name))
         except OSError:
             pass
     local = os.environ.get("LOCALAPPDATA")
     if local:
-        shutil.rmtree(os.path.join(local, "PD7"), ignore_errors=True)
+        for name in ("PowerfulDownload", "PD7"):
+            shutil.rmtree(os.path.join(local, name), ignore_errors=True)
 
 
 def uninstall(close_running):
@@ -245,7 +274,8 @@ def uninstall(close_running):
         remove_shortcuts()
         local = os.environ.get("LOCALAPPDATA")
         if local:  # أدوات الفيديو التي نزّلها البرنامج
-            shutil.rmtree(os.path.join(local, "PD7", "tools"), ignore_errors=True)
+            for name in ("PowerfulDownload", "PD7"):
+                shutil.rmtree(os.path.join(local, name, "tools"), ignore_errors=True)
         forget_registry()
         if data:
             delete_user_data()
@@ -264,8 +294,10 @@ class Installer:
         win, body = self.popup_window(T("تثبيت البرنامج"))
         back, field, text = self.palette()
         installed = installed_target()
-        # النسخة القديمة في AppData تُنقل إلى Program Files
-        first = installed if installed and not same_file(installed, old_target()) else default_target()
+        # التثبيت بالاسم القديم يُنقل إلى الاسم الجديد
+        first = installed or default_target()
+        if installed and any(same_file(installed, p) for p in legacy_targets()):
+            first = upgraded(installed)  # ننتقل إلى الاسم الجديد
         chosen = tk.StringVar(value=first)
 
         def label(parent, **options):
@@ -331,22 +363,22 @@ class Installer:
         title = tk.StringVar(value=T("جاري تثبيت البرنامج"))
         current = tk.StringVar(value="")
         tk.Label(body, textvariable=title, bg=back, fg=text).pack(pady=4)
-        meter = ttk.Progressbar(body, style="PD7.Horizontal.TProgressbar", length=self.px(380),
+        meter = ttk.Progressbar(body, style="App.Horizontal.TProgressbar", length=self.px(380),
                                 maximum=len(steps))
         meter.pack(pady=6)
         tk.Label(body, textvariable=current, bg=back, fg=text, wraplength=self.px(430)).pack(pady=4)
         failed = []
+
+        old = [p for p in legacy_targets() if os.path.isfile(p) and not same_file(p, target)]
 
         def finish():
             remember_target(target)
             register_uninstall(target, self.version)
             self.cfg.pop("guide_version", None)  # يظهر دليل الإضافة في أول فتح بعد كل تثبيت
             self.store()
-            if not same_file(target, old_target()) and os.path.isfile(old_target()):
-                try:
-                    os.remove(old_target())
-                except OSError:
-                    pass
+            forget_old_keys()
+            for path in old:  # تُحذف النسخة القديمة (قد يطلب Windows الموافقة)
+                delete_later(path)
             meter.config(value=len(steps))
             title.set(T("اكتمل التثبيت"))
             current.set(T("تعذر إنشاء أحد الاختصارات") if failed else T("البرنامج جاهز للاستخدام"))

@@ -1,4 +1,4 @@
-# Powerful Download (PD7) - نافذة معلومات التحميل (قبل البدء) ونافذة بيانات التحميل (أثناءه). MIT
+# Powerful Download - نافذة معلومات التحميل (قبل البدء) ونافذة بيانات التحميل (أثناءه). MIT
 import os, re, shutil
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -226,7 +226,7 @@ class Panels:
             ttk.Checkbutton(after, text=T(text), variable=var, command=changed).pack(anchor="e", pady=3)
         ttk.Checkbutton(after, text=T("إيقاف تشغيل الجهاز عند الاكتمال"), variable=self.shutdown).pack(anchor="e", pady=3)
 
-        meter = ttk.Progressbar(body, maximum=100, style="PD7.Horizontal.TProgressbar")
+        meter = ttk.Progressbar(body, maximum=100, style="App.Horizontal.TProgressbar")
         meter.pack(fill="x", pady=5)
         row = tk.Frame(body, bg=back)
         row.pack(fill="x")

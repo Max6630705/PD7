@@ -1,4 +1,4 @@
-# Powerful Download (PD7) - الإعدادات: قواعد الشبكة ونافذة الخيارات واختيار الخط.
+# Powerful Download - الإعدادات: قواعد الشبكة ونافذة الخيارات واختيار الخط.
 import base64, ctypes, fnmatch, os, time
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, font as tkfont
@@ -10,7 +10,7 @@ from lang import T, LANGS, RTL
 TYPES = ("3gp 7z aac ace aif apk arj asf avi bin bz2 doc docx exe gz gzip img iso lzh m4a m4v mkv mov "
          "mp3 mp4 mpeg mpg msi msu ogg ogv pdf ppt pptx rar rm tar tif tiff wav webm wma wmv xls xlsx z zip")
 EXCLUDED = "*.update.microsoft.com download.windowsupdate.com *.download.windowsupdate.com"
-AGENT = "PD7/1.0"
+AGENT = "PowerfulDownload/1.0"
 DEFAULTS = {"types": TYPES, "excluded": EXCLUDED, "folders": {}, "duplicate": "ask", "agent": AGENT,
             "hosts": "", "proxy_mode": "system", "proxy_user": "", "proxy_pass": "", "logins": [],
             "sound_done": "", "sound_error": "", "family": "Segoe UI", "bold": False}

@@ -24,13 +24,25 @@ TOOLS = (
 )
 
 
-def folder():
+def folder(name="PowerfulDownload"):
     root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(root, "PD7", "tools")
+    return os.path.join(root, name, "tools")
+
+
+def move_old_tools():
+    """ينقل الأدوات المنزّلة من مجلد الاسم القديم حتى لا تُنزّل من جديد."""
+    old, new = folder("PD7"), folder()
+    if os.path.isdir(old) and not os.path.exists(new):
+        try:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            os.rename(old, new)
+        except OSError:
+            pass  # تبقى مكانها، ويُعاد تنزيلها في المجلد الجديد
 
 
 def add_to_path():
     """حتى يجد البرنامج و yt-dlp الأدوات التي نزّلناها."""
+    move_old_tools()
     paths = os.environ.get("PATH", "").split(os.pathsep)
     if folder() not in paths:
         os.environ["PATH"] = os.pathsep.join([folder()] + paths)
@@ -82,13 +94,13 @@ def fetch_tool(tool, progress):
 
 
 def download_update(asset, job):
-    """ينزل PD7.exe من الإصدار ويتحقق من بصمته قبل تشغيله."""
+    """ينزل البرنامج من الإصدار ويتحقق من بصمته قبل تشغيله."""
     try:
         digest = str(asset.get("digest") or "")
         url = asset["browser_download_url"]
         if not digest.startswith("sha256:") or not url.startswith("https://github.com/"):
             raise ValueError("no checksum")
-        path = os.path.join(tempfile.mkdtemp(prefix="PD7-update-"), "PD7.exe")
+        path = os.path.join(tempfile.mkdtemp(prefix="PowerfulDownload-update-"), "PowerfulDownload.exe")
         check = hashlib.sha256()
         with request(url, timeout=30) as r, open(path, "wb") as f:
             while chunk := r.read(262144):
@@ -147,7 +159,7 @@ class Tools:
         back, field, text = self.palette()
         status, detail = tk.StringVar(value=T("جاري تنزيل التحديث")), tk.StringVar(value="")
         tk.Label(body, textvariable=status, bg=back, fg=text, wraplength=self.px(430)).pack(pady=4)
-        meter = ttk.Progressbar(body, style="PD7.Horizontal.TProgressbar", length=self.px(380), maximum=100)
+        meter = ttk.Progressbar(body, style="App.Horizontal.TProgressbar", length=self.px(380), maximum=100)
         meter.pack(pady=6)
         tk.Label(body, textvariable=detail, bg=back, fg=text).pack()
         job = {"state": "running", "done": 0, "total": int(asset.get("size") or 0), "cancel": False}
@@ -198,7 +210,7 @@ class Tools:
         back, field, text = self.palette()
         status, detail = tk.StringVar(value=""), tk.StringVar(value="")
         tk.Label(body, textvariable=status, bg=back, fg=text, wraplength=self.px(430)).pack(pady=4)
-        meter = ttk.Progressbar(body, style="PD7.Horizontal.TProgressbar", length=self.px(380), maximum=100)
+        meter = ttk.Progressbar(body, style="App.Horizontal.TProgressbar", length=self.px(380), maximum=100)
         meter.pack(pady=6)
         tk.Label(body, textvariable=detail, bg=back, fg=text).pack()
         row = tk.Frame(body, bg=back)

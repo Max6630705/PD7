@@ -1,4 +1,4 @@
-# Powerful Download (PD7) - translations. المفتاح هو النص العربي.
+# Powerful Download - translations. المفتاح هو النص العربي.
 import json, os
 
 LANGS = {"ar": "العربية", "en": "English", "no": "Norsk", "fr": "Français",

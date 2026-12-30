@@ -4,7 +4,7 @@ Free, open-source download manager for Windows. [العربية](#arabic)
 
 ## Download and install
 
-Download `PD7.exe` from the [Releases page](https://github.com/Max6630705/PD7/releases/latest) and double-click it.
+Download `PowerfulDownload.exe` from the [Releases page](https://github.com/Max6630705/Powerful-Download/releases/latest) and double-click it.
 If Windows SmartScreen appears, choose **More info**, then **Run anyway**.
 
 ## Features
@@ -24,7 +24,7 @@ Only download content you have the right to download.
 
 1. Install Python from python.org
 2. Run `build.bat`
-3. Open `dist\PD7.exe`
+3. Open `dist\PowerfulDownload.exe`
 
 License: MIT, Copyright (c) 2026 Max6630705. See [LICENSE](LICENSE).
 
@@ -40,7 +40,7 @@ yt-dlp and yt-dlp-ejs (Unlicense, with MIT/ISC parts), PyInstaller bootloader
 
 مدير تحميل مجاني ومفتوح المصدر لنظام Windows.
 
-نزّل `PD7.exe` من [صفحة الإصدارات](https://github.com/Max6630705/PD7/releases/latest) ثم انقر عليه نقرتين.
+نزّل `PowerfulDownload.exe` من [صفحة الإصدارات](https://github.com/Max6630705/Powerful-Download/releases/latest) ثم انقر عليه نقرتين.
 إذا ظهرت رسالة SmartScreen فاختر More info ثم Run anyway.
 
 - تحميل مجزأ مع الإيقاف والاستئناف وقائمة انتظار

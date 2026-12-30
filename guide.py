@@ -10,10 +10,10 @@ from lang import T, RTL
 
 # الاسم، الملف التنفيذي داخل مجلدات البرامج، صفحة الإضافات، مجلد الإضافة
 BROWSERS = (
-    ("Chrome", r"Google\Chrome\Application\chrome.exe", "chrome://extensions", "pd7_extension"),
-    ("Edge", r"Microsoft\Edge\Application\msedge.exe", "edge://extensions", "pd7_extension"),
-    ("Brave", r"BraveSoftware\Brave-Browser\Application\brave.exe", "brave://extensions", "pd7_extension"),
-    ("Firefox", r"Mozilla Firefox\firefox.exe", "about:debugging#/runtime/this-firefox", "pd7_firefox"),
+    ("Chrome", r"Google\Chrome\Application\chrome.exe", "chrome://extensions", "browser_extension"),
+    ("Edge", r"Microsoft\Edge\Application\msedge.exe", "edge://extensions", "browser_extension"),
+    ("Brave", r"BraveSoftware\Brave-Browser\Application\brave.exe", "brave://extensions", "browser_extension"),
+    ("Firefox", r"Mozilla Firefox\firefox.exe", "about:debugging#/runtime/this-firefox", "firefox_extension"),
 )
 
 
@@ -33,7 +33,7 @@ def extension_folder(folder):
     """ينسخ الإضافة إلى مكان ثابت، حتى لا تتعطل إن نُقل مجلد البرنامج أو حُذف."""
     source = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), folder)
     root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    target = os.path.join(root, "PD7", folder)
+    target = os.path.join(root, "PowerfulDownload", folder)
     if not os.path.isdir(source):
         return target if os.path.isdir(target) else None
     try:
@@ -91,7 +91,7 @@ class Guide:
             label(body, T("لم أجد متصفحاً مدعوماً على هذا الجهاز")).pack()
 
         def copy_folder():
-            path = extension_folder("pd7_extension")
+            path = extension_folder("browser_extension")
             self.copy_text(path, state, T("نُسخ مسار المجلد"))
 
         more = tk.Frame(body, bg=back)
@@ -142,4 +142,4 @@ class Guide:
         x, y = w * 0.36, h * 0.48
         c.create_polygon(x, y, x + w * 0.10, y, x + w * 0.14, y + h * 0.08, x + w * 0.28, y + h * 0.08,
                          x + w * 0.28, y + h * 0.28, x, y + h * 0.28, fill="#e8b84a", outline="")
-        c.create_text(w / 2, h * 0.95, text="pd7_extension", font=("Segoe UI", 8), fill=self.palette()[2], anchor="s")
+        c.create_text(w / 2, h * 0.95, text="browser_extension", font=("Segoe UI", 8), fill=self.palette()[2], anchor="s")
