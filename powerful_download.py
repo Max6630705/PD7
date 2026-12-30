@@ -364,7 +364,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = "5.1"
+VERSION = "5.2"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -447,7 +447,7 @@ class Extras:
         while len(self.drops) > level:
             window, owner = self.drops.pop()
             window.destroy()
-            if not self.drops and owner.winfo_exists():
+            if not self.drops and owner and owner.winfo_exists():  # قائمة الزر الأيمن بلا زر أصل
                 owner.config(bg="#2f333a")
 
     def watch_drops(self):
@@ -460,7 +460,7 @@ class Extras:
         x, y = self.winfo_pointerxy()
         inside = any(w.winfo_rootx() <= x < w.winfo_rootx() + w.winfo_width()
                      and w.winfo_rooty() <= y < w.winfo_rooty() + w.winfo_height()
-                     for w in [d[0] for d in self.drops] + [self.drops[0][1]])
+                     for w in [d[0] for d in self.drops] + [self.drops[0][1]] if w)
         self.away = 0 if inside else self.away + 1
         if self.away >= 4:
             self.close_drops()
@@ -1145,6 +1145,8 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         self.color_rows()
         self.tree.bind("<Double-1>", lambda e: self.open_file())
         self.tree.bind("<Button-3>", self.context_menu)
+        self.tree.bind("<Button-1>", lambda e: self.close_drops(), add="+")
+        self.bind("<Escape>", lambda e: self.close_drops(), add="+")
         self.build_menus()
 
     def store(self):
@@ -1485,7 +1487,10 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             self.tree.selection_set(row)
         t = self.tasks[row]
         done = t.status == "done" and os.path.isfile(t.path)
-        menu = tk.Menu(self, tearoff=0)
+        self.close_drops()
+        if "popup" in self.__dict__:
+            self.popup.destroy()
+        menu = self.popup = tk.Menu(self, tearoff=0)  # تُعرض بقوائمنا: ويندوز يشوّه المعطّل على الداكن
         items = (("فتح الملف", self.open_file, done), ("فتح المجلد", self.open_folder, True),
                  ("فتح بواسطة", lambda: self.open_with(t.path), done), None,
                  ("نقل / إعادة تسمية", self.move_file, done), ("إعادة التحميل", self.redownload, True), None,
@@ -1500,7 +1505,9 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             else:
                 text, command, enabled = item
                 menu.add_command(label=T(text), command=command, state="normal" if enabled else "disabled")
-        menu.tk_popup(event.x_root, event.y_root)
+        self.show_drop(menu, None, event.x_root, event.y_root)
+        self.away = 0
+        self.watch_drops()
 
     def move_file(self):
         if not self.selected() or self.selected()[0].status != "done":
