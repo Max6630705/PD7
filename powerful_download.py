@@ -36,6 +36,15 @@ class Limiter:
 limiter = Limiter()
 
 
+def average_speed(samples, now, done, window=5.0):
+    """متوسط آخر ثوانٍ: البيانات تصل على دفعات، فثانية واحدة قد تقع بين دفعتين."""
+    samples.append((now, done))
+    while len(samples) > 2 and now - samples[1][0] >= window:
+        samples.pop(0)
+    start, first = samples[0]
+    return max(0, done - first) / (now - start) if now > start else 0
+
+
 class Task:
     FIELDS = ("id", "url", "folder", "name", "size", "parts",
               "ranged", "tag", "status", "error", "added", "kind",
@@ -55,7 +64,7 @@ class Task:
         self.added = time.strftime("%Y-%m-%d %H:%M")
         self.__dict__.update(saved)
         self.stop, self.thread = threading.Event(), None
-        self.speed, self.last = 0, self.done
+        self.speed, self.samples = 0, []
 
     @property
     def done(self):
@@ -364,7 +373,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = "5.2"
+VERSION = "5.3"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -1824,8 +1833,13 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             if t.status == "downloading" and t.__dict__.pop("show_progress", False) and self.cfg["progress_window"]:
                 self.open_progress(t)
             done = t.done
-            t.speed, t.last = max(0, done - t.last), done
             running = t.status == "downloading"
+            if "samples" not in t.__dict__ or not running:
+                t.samples = []
+            if running:
+                t.speed = average_speed(t.samples, time.monotonic(), done)
+            else:
+                t.speed = 0
             total += t.speed if running else 0
             eta = ""
             if running and t.speed and t.size:
