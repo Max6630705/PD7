@@ -2,6 +2,18 @@
 
 Free, open-source download manager for Windows. [العربية](#arabic)
 
+## Screenshots
+
+![Main window](screenshots/main.png)
+
+| Choose quality | Download progress |
+| --- | --- |
+| ![Download file info](screenshots/add-video.png) | ![Progress window](screenshots/progress.png) |
+
+| Download complete | Browser extension |
+| --- | --- |
+| ![Download complete](screenshots/complete.png) | ![Browser extension guide](screenshots/extension.png) |
+
 ## Download and install
 
 Download `PowerfulDownload.exe` from the [Releases page](https://github.com/Max6630705/Powerful-Download/releases/latest) and double-click it.
