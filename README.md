@@ -19,6 +19,9 @@ Free, open-source download manager for Windows. [العربية](#arabic)
 Download `PowerfulDownload.exe` from the [Releases page](https://github.com/Max6630705/Powerful-Download/releases/latest) and double-click it.
 If Windows SmartScreen appears, choose **More info**, then **Run anyway**.
 
+Code signing: this project is applying to use [SignPath Foundation](https://signpath.org) for free code signing
+(see [Code signing policy](#code-signing-policy)). Current releases are not signed yet.
+
 ## Features
 
 - Segmented downloads with pause, resume and a queue
@@ -48,7 +51,8 @@ Privacy statements of those services: [GitHub](https://docs.github.com/en/site-p
 
 ## Code signing policy
 
-Releases are not signed yet. An application to the SignPath Foundation is planned.
+Releases are not signed yet. This project is applying to the SignPath Foundation
+for free code signing through [SignPath.io](https://signpath.io).
 Committer, reviewer and release approver: [Max6630705](https://github.com/Max6630705).
 Release binaries are built from this repository by [GitHub Actions](.github/workflows/build.yml).
 
