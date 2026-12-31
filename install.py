@@ -137,12 +137,15 @@ def install_program(target):
 
 def make_shortcut(place, target):
     """place: ‏Desktop أو Programs (قائمة ابدأ). المسارات تمر عبر متغيرات البيئة."""
-    script = ("$folder = [Environment]::GetFolderPath($env:APP_PLACE); "
+    # Remove-Item لملف غير موجود يجعل PowerShell يخرج برمز 1، لذا ننهي بـ exit 0
+    script = ("$ErrorActionPreference = 'Stop'; "
+              "$folder = [Environment]::GetFolderPath($env:APP_PLACE); "
               "$link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $folder 'Powerful Download.lnk')); "
               "$link.TargetPath = $env:APP_TARGET; "
               "$link.WorkingDirectory = Split-Path $env:APP_TARGET; "
               "$link.Save(); "
-              "Remove-Item -LiteralPath (Join-Path $folder 'Powerful Download PD7.lnk') -ErrorAction SilentlyContinue")
+              "Remove-Item -LiteralPath (Join-Path $folder 'Powerful Download PD7.lnk') -ErrorAction SilentlyContinue; "
+              "exit 0")
     try:
         done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                               env={**os.environ, "APP_PLACE": place, "APP_TARGET": target},
@@ -343,7 +346,9 @@ class Installer:
             win.destroy()
             self.close()
 
-        label(body, text=T("يتصل البرنامج بمواقع GitHub و PyPI و gyan.dev للتحديثات وأدوات الفيديو، ولا يجمع بياناتك. يمكن إيقاف التحديث التلقائي من الإعدادات."))
+        # دون أسماء لاتينية ولا نقاط ختامية: Tk يخلط ترتيبها في السطر العربي
+        label(body, text=T("يتصل البرنامج بالإنترنت للتحديثات وأدوات الفيديو، ولا يجمع بياناتك"))
+        label(body, text=T("يمكن إيقاف التحديث التلقائي من الإعدادات"))
         row = tk.Frame(body, bg=back)
         row.pack(pady=8)
         ttk.Button(row, text=T("تحديث") if installed else T("تثبيت"), style="Accent.TButton",
