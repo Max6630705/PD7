@@ -386,7 +386,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = engine.app = "5.6"
+VERSION = engine.app = "5.6.1"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False

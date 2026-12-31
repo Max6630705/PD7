@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 import zipfile
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from lang import T
@@ -24,6 +24,8 @@ SHA256 = "67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288"
 
 _lock, _installing = threading.Lock(), threading.Lock()
 _engine = None
+_owned = set()  # التحميلات التي يتابعها خيط الآن
+BUSY_LIMIT = 300  # ثوانٍ ننتظرها إن انشغلت الأداة (مثلاً أثناء كتابة ملف كبير على القرص)
 
 
 class Stopped(Exception):
@@ -176,13 +178,93 @@ def shutdown():
             _engine = None
 
 
+def ask(aria, stop, method, *params):
+    """مثل call، لكن لا يستسلم إذا تأخر رد الأداة وهي ما زالت تعمل."""
+    deadline = time.time() + BUSY_LIMIT
+    while True:
+        try:
+            return aria.call(method, *params)
+        except (URLError, TimeoutError, ConnectionError):
+            if aria.process.poll() is not None or time.time() > deadline:
+                raise
+            if stop.wait(1) and method == "tellStatus":
+                deadline = min(deadline, time.time() + 30)
+
+
+def forget(aria, gid):
+    """يزيل تحميلاً من الأداة وينتظر حفظ ملف الاستئناف، حتى يمكن إضافته من جديد."""
+    stop = threading.Event()
+    try:
+        ask(aria, stop, "forceRemove", gid)
+    except OSError:
+        pass  # انتهى من نفسه
+    for _ in range(100):
+        if ask(aria, stop, "tellStatus", gid, ["status"])["status"] in ("removed", "complete", "error"):
+            return
+        time.sleep(0.1)
+
+
+def clear_leftover(aria, digest):
+    """تحميل بقي في الأداة دون خيط يتابعه يمنع إضافة التورنت نفسه."""
+    keys = ["gid", "infoHash"]
+    for entry in aria.call("tellActive", keys) + aria.call("tellWaiting", 0, 1000, keys):
+        if entry.get("infoHash") == digest and entry["gid"] not in _owned:
+            forget(aria, entry["gid"])
+
+
+def info_hash(data):
+    """بصمة التورنت: SHA-1 لقسم info كما هو في الملف."""
+    def end(i):
+        kind = data[i:i + 1]
+        if kind == b"i":
+            return data.index(b"e", i) + 1
+        if kind in (b"l", b"d"):
+            i += 1
+            while data[i:i + 1] != b"e":
+                i = end(i)
+            return i + 1
+        colon = data.index(b":", i)
+        size = int(data[i:colon])
+        if size < 0 or colon + 1 + size > len(data):
+            raise ValueError("bad torrent")
+        return colon + 1 + size
+
+    try:
+        i = 1
+        while data[i:i + 1] != b"e":
+            value = end(i)
+            if data[i:value] == b"4:info":
+                return hashlib.sha1(data[value:end(value)]).hexdigest()
+            i = end(value)
+    except (ValueError, RecursionError):
+        pass  # ملف تالف: سترفضه الأداة برسالتها
+    return ""
+
+
 def follow(aria, gid, stop, report):
+    """يتابع تحميلاً حتى يكتمل. عند الإيقاف أو أي خطأ لا يبقى شيء منه في الأداة."""
+    _owned.add(gid)
+    try:
+        return watch(aria, gid, stop, report)
+    except BaseException:
+        try:
+            forget(aria, gid)
+        except (OSError, KeyError):
+            pass
+        raise
+    finally:
+        _owned.discard(gid)
+
+
+def watch(aria, gid, stop, report):
     """يتابع تحميلاً حتى يكتمل، أو يوقفه عند طلب المستخدم."""
     while True:
-        status = aria.call("tellStatus", gid)
+        status = ask(aria, stop, "tellStatus", gid)
         state = status["status"]
         if state == "error":
-            if status.get("errorCode") in ("12", "13"):
+            if status.get("errorCode") == "12":
+                raise OSError(T("هذا التورنت قيد التحميل بالفعل"))
+            if status.get("errorCode") == "13":
                 raise OSError(T("يوجد ملف بالاسم نفسه"))
             raise OSError(status.get("errorMessage") or "aria2 " + str(status.get("errorCode")))
         if state == "removed":
@@ -191,11 +273,6 @@ def follow(aria, gid, stop, report):
         if state == "complete":
             return status
         if stop.wait(0.5):
-            aria.call("forceRemove", gid)
-            for _ in range(100):  # ننتظر حفظ ملف الاستئناف قبل إعادة الإضافة
-                if aria.call("tellStatus", gid, ["status"])["status"] == "removed":
-                    break
-                time.sleep(0.1)
             raise Stopped
 
 
@@ -209,6 +286,7 @@ def torrent_file(task, aria, options):
     saved = os.path.join(data_folder(), digest + ".torrent")
     if not os.path.isfile(saved):
         task.stage = "peers"
+        clear_leftover(aria, digest)
         gid = aria.call("addUri", [task.url], dict(options, **{
             "dir": data_folder(), "bt-metadata-only": "true", "bt-save-metadata": "true"}))
         follow(aria, gid, task.stop, lambda *a: None)
@@ -229,7 +307,9 @@ def download(task, proxy, rate):
         options = {"all-proxy": proxy} if proxy else {}
         source = torrent_file(task, aria, options)
         with open(source, "rb") as f:
-            content = base64.b64encode(f.read()).decode()
+            data = f.read()
+        content = base64.b64encode(data).decode()
+        clear_leftover(aria, info_hash(data))
         os.makedirs(task.folder, exist_ok=True)
         gid = aria.call("addTorrent", content, [], dict(options, dir=task.folder))
 

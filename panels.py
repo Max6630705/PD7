@@ -188,7 +188,8 @@ class Panels:
             tabs.add(page, text=T(text))
 
         link = ttk.Entry(status, width=52)
-        link.insert(0, t.url)
+        link.insert(0, (t.name or os.path.basename(t.url))
+                    if t.kind == "torrent" and not t.url.startswith("magnet:") else t.url)
         link.config(state="readonly")
         link.grid(row=0, column=0, columnspan=2, pady=(0, 6))
         values = {}
