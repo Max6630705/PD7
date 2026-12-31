@@ -27,12 +27,14 @@ Code signing: this project is applying to use [SignPath Foundation](https://sign
 - Segmented downloads with pause, resume and a queue
 - Video downloads from streaming sites with quality selection, via [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - The video engine (yt-dlp) updates itself from PyPI, with checksum verification, without rebuilding the app
+- Torrents (magnet links and .torrent files) via [aria2](https://github.com/aria2/aria2); seeding stops when the download completes
 - Browser extensions for Chrome, Edge and Firefox to capture downloads
 - Interface in several languages, including Arabic
 - Installs and uninstalls like a normal Windows program
 
 On first run the app downloads FFmpeg ([gyan.dev build](https://www.gyan.dev/ffmpeg/builds/), GPL)
 and [Deno](https://deno.com) (MIT) if they are missing.
+The first torrent download fetches [aria2](https://github.com/aria2/aria2) 1.37.0 (GPL-2.0), verified by checksum.
 
 Only download content you have the right to download.
 
@@ -44,6 +46,10 @@ The app has no telemetry and collects no personal data. It connects to the netwo
 - check for a new version when you choose to (GitHub)
 - update the video engine at startup and daily (PyPI); this can be turned off in Settings
 - download FFmpeg and Deno if they are missing (gyan.dev, GitHub)
+- download aria2 on first torrent use (GitHub)
+- exchange torrent data with other peers, only for torrents you add. BitTorrent is peer to peer: your IP
+  address is visible to other peers, pieces are uploaded while you download, and peer traffic does not go
+  through the proxy setting
 
 The browser extension talks only to the app on your own computer.
 Privacy statements of those services: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement),
@@ -81,6 +87,7 @@ yt-dlp and yt-dlp-ejs (Unlicense, with MIT/ISC parts), PyInstaller bootloader
 
 - تحميل مجزأ مع الإيقاف والاستئناف وقائمة انتظار
 - تحميل الفيديو من مواقع البث مع اختيار الجودة
+- تحميل التورنت (روابط magnet وملفات torrent)
 - إضافة لمتصفحات Chrome وEdge وFirefox لالتقاط التحميلات
 - واجهة بعدة لغات منها العربية
 - تثبيت وإلغاء تثبيت من داخل Windows

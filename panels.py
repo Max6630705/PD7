@@ -334,6 +334,10 @@ class Panels:
         if not t.name or any(o is not t and (o.folder, o.name) == (t.folder, t.name) for o in self.tasks.values()):
             return
         try:
+            if t.kind == "torrent":
+                import torrent
+                torrent.delete_files(t, partial=True)
+                return
             if t.kind != "video":
                 if t.parts and os.path.exists(t.temp):
                     os.remove(t.temp)
@@ -369,13 +373,13 @@ class Panels:
             ratio = max(t.shown, min(ratio, 0.999))
         left = int(max(0, t.size - done) / speed) if running and speed and t.size else None
         state = T(self.LABELS[t.status]) + (f": {t.error[:80]}" if t.error else "")
-        if running and t.stage == "info":
-            state = T(WAIT)
+        if running and t.stage:
+            state = T({"tool": "جارٍ تنزيل أداة التورنت…", "peers": "جارٍ البحث عن مصادر…"}.get(t.stage, WAIT))
         for key, text in (("status", state), ("size", self.human(t.size) if t.size else "؟"),
                           ("done", f"{self.human(done)}  ({ratio * 100:.1f}%)"),
                           ("speed", self.human(speed) + "/s" if running else ""),
                           ("eta", "" if left is None else f"{left // 3600}:{left % 3600 // 60:02}:{left % 60:02}"),
-                          ("resume", T("نعم" if t.ranged or t.kind == "video" else "لا"))):
+                          ("resume", T("نعم" if t.ranged or t.kind != "file" else "لا"))):
             panel["values"][key].set(text)
         panel["meter"]["value"] = ratio * 100
         panel["toggle"].config(text=T("إيقاف" if t.status in ("queued", "downloading") else "استئناف"))

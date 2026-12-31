@@ -14,6 +14,7 @@ from lang import T, LANG, LANGS, RTL, HELP, CONFIG
 from panels import Panels
 from guide import Guide
 import engine
+import torrent
 from tools import Tools, add_to_path
 from install import Installer, needs_install, copy_program, uninstall, installed_target
 from settings import Dialogs, DEFAULTS as SETTINGS, NET, request, set_network, proxy_url, captured, connections_for, play
@@ -50,7 +51,7 @@ class Task:
     FIELDS = ("id", "url", "folder", "name", "size", "parts",
               "ranged", "tag", "status", "error", "added", "kind",
               "fmt", "container", "base", "fixed",
-              "wanted", "desc")
+              "wanted", "desc", "files")
 
     def __init__(self, url="", folder="", **saved):
         self.id, self.url, self.folder = uuid.uuid4().hex, url, folder
@@ -59,9 +60,14 @@ class Task:
         self.kind = "file"
         self.fmt, self.container, self.base, self.fixed, self.streams = "", "mp4", "", False, []
         self.wanted, self.desc = "", ""  # اسم اختاره المستخدم ووصفه
+        self.files = []  # ملفات التورنت، نسبةً إلى مجلد الحفظ
         self.stage, self.shown = "", 0  # لا يُحفظان: مرحلة الفيديو وأعلى نسبة ظهرت
         if url.startswith("video "):
             self.url, self.kind = url[6:], "video"
+        elif torrent.is_torrent(url):
+            self.kind = "torrent"
+            if url.lower().startswith("magnet:"):
+                self.name = os.path.basename(torrent.magnet_name(url).replace("\\", "/"))
         self.added = time.strftime("%Y-%m-%d %H:%M")
         self.__dict__.update(saved)
         self.stop, self.thread = threading.Event(), None
@@ -265,6 +271,8 @@ class Task:
         try:
             if self.kind == "video":
                 return self.video()
+            if self.kind == "torrent":
+                return torrent.download(self, proxy_url(), lambda: limiter.rate)
             if not self.parts:
                 self.probe()
             if not os.path.exists(self.temp):
@@ -296,6 +304,9 @@ def human(n):
         n /= 1024
     return f"{n:.1f} TB"
 
+
+STAGES = {"info": "جارٍ جلب معلومات الفيديو…", "tool": "جارٍ تنزيل أداة التورنت…",
+          "peers": "جارٍ البحث عن مصادر…"}
 
 incoming = queue.Queue()
 PORT = 8765
@@ -341,6 +352,7 @@ class Receiver(BaseHTTPRequestHandler):
             url = url.removeprefix("auto ")
             own = self.headers.get("Origin") == "chrome-extension://sahab"
             ok = url == "show" or (url == "quit" and own) or url.removeprefix("video ").lower().startswith(("http://", "https://"))
+            ok = ok or (not automatic and url.lower().startswith("magnet:?"))
             ok = ok and (not automatic or captured(url) and fetchable(url))
             if ok:
                 incoming.put(url)
@@ -374,7 +386,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = engine.app = "5.5"
+VERSION = engine.app = "5.6"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -584,6 +596,7 @@ class Extras:
         self.dark_var = tk.BooleanVar(value=self.cfg["dark"])
 
         menu("المهام", [("إضافة رابط", self.add), ("إضافة فيديو", self.add_video),
+                        ("إضافة ملف تورنت", self.add_torrent),
                         ("إضافة تحميل جماعي", self.add_batch), ("إضافة من الحافظة", self.add_clipboard),
                         ("التقاط روابط من صفحة", self.grab), None, ("استيراد روابط", self.import_links),
                         ("تصدير الروابط", self.export_links), None, ("خروج", self.close)])
@@ -734,7 +747,8 @@ class Extras:
             return
         if text != self.last_clip:
             self.last_clip = text
-            if re.fullmatch(r"https?://\S+", text) and category(urlsplit(text).path) != "أخرى":
+            if (text.startswith("magnet:?") and torrent.magnet_hash(text)
+                    or re.fullmatch(r"https?://\S+", text) and category(urlsplit(text).path) != "أخرى"):
                 if self.new_task(text):
                     self.notify()
 
@@ -1274,7 +1288,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
 
     def offer_download(self, url):
         """نافذة معلومات الملف قبل تحميله، مثل IDM."""
-        if not self.cfg["ask_info"] or VIDEO_PAGES.match(url):
+        if not self.cfg["ask_info"] or VIDEO_PAGES.match(url) or torrent.is_torrent(url):
             self.new_task(url)
             return
         known = any(t.url == url and t.kind == "file" for t in self.tasks.values())
@@ -1487,6 +1501,8 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
 
         for text, cmd in (("فتح الملف", open_file), ("فتح بواسطة", with_app), ("فتح المجلد", open_folder),
                           ("إغلاق", win.destroy)):
+            if cmd is with_app and os.path.isdir(t.path):  # تورنت من عدة ملفات
+                continue
             ttk.Button(row, text=T(text), command=cmd, style="Mini.TButton").pack(side="right", padx=5)
         if os.path.isfile(t.path):  # مربع صغير في الزاوية لسحب الملف، مثل IDM
             side = self.px(24)
@@ -1510,6 +1526,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             self.tree.selection_set(row)
         t = self.tasks[row]
         done = t.status == "done" and os.path.isfile(t.path)
+        whole = done or (t.kind == "torrent" and t.status == "done" and bool(t.name) and os.path.isdir(t.path))
         self.close_drops()
         if "popup" in self.__dict__:
             self.popup.destroy()
@@ -1520,7 +1537,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
                  ("استئناف", self.resume, t.status in ("paused", "error")),
                  ("إيقاف", self.pause, t.status in ("queued", "downloading")), None,
                  ("نسخ الرابط", self.copy_link, True), ("حذف", self.remove, True),
-                 ("حذف مع الملف", self.delete_file, done), None,
+                 ("حذف مع الملف", self.delete_file, whole), None,
                  ("خصائص", self.properties, True))
         for item in items:
             if item is None:
@@ -1558,7 +1575,9 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             if t.id not in self.tasks or t.status != "done":
                 continue
             try:
-                if os.path.isfile(t.path):
+                if t.kind == "torrent":
+                    torrent.delete_files(t)
+                elif os.path.isfile(t.path):
                     os.remove(t.path)
                 self.drop(t)
             except OSError as e:
@@ -1586,8 +1605,16 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         if url and url.strip().lower().startswith(("http://", "https://")):
             self.ask_video(url.strip())
 
+    def add_torrent(self):
+        path = filedialog.askopenfilename(filetypes=[("Torrent", "*.torrent")])
+        if path:
+            try:
+                self.new_task(torrent.keep_copy(path))
+            except OSError as e:
+                messagebox.showerror(T("خطأ"), str(e))
+
     def add_links(self, text):
-        for url in re.findall(r"https?://\S+", text):
+        for url in re.findall(r"(?:https?://|magnet:\?)\S+", text):
             self.new_task(url)
 
     def add_clipboard(self):
@@ -1647,13 +1674,13 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             clip = self.clipboard_get().strip()
         except tk.TclError:
             clip = ""
-        web = ("http://", "https://")
+        web = ("http://", "https://", "magnet:?")
         url = simpledialog.askstring(T("إضافة رابط"), T("رابط الملف:"), parent=self,
                                      initialvalue=clip if clip.lower().startswith(web) else "")
         if url and url.strip().lower().startswith(web):
             self.offer_download(url.strip())
         elif url:
-            messagebox.showerror(T("خطأ"), T("الرابط يجب أن يبدأ بـ http أو https"))
+            messagebox.showerror(T("خطأ"), T("الرابط يجب أن يبدأ بـ http أو https أو magnet"))
 
     def selected(self):
         visible = self.tree.get_children()
@@ -1726,13 +1753,23 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
                 continue
             if t.status != "done" and t.kind == "file" and t.parts and os.path.exists(t.temp):
                 os.remove(t.temp)
-            if disk and t.status == "done" and os.path.isfile(t.path):
+            if t.kind == "torrent" and (t.status != "done" or disk):
+                try:
+                    self.delete_torrent(t)
+                except OSError as e:
+                    messagebox.showerror(T("خطأ"), str(e))
+                    continue
+            elif disk and t.status == "done" and os.path.isfile(t.path):
                 try:
                     os.remove(t.path)
                 except OSError as e:
                     messagebox.showerror(T("خطأ"), str(e))
                     continue
             self.drop(t)
+
+    def delete_torrent(self, t):
+        if not any(o is not t and (o.folder, o.name) == (t.folder, t.name) for o in self.tasks.values()):
+            torrent.delete_files(t, partial=t.status != "done")
 
     def clear_done(self):
         for t in [t for t in self.tasks.values() if t.status == "done"]:
@@ -1863,8 +1900,8 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             if t.kind == "video":
                 # لا تتراجع النسبة، ولا تبلغ 100 قبل انتهاء الدمج
                 ratio = t.shown = max(t.shown, min(ratio, 0.999))
-            if running and t.stage == "info":
-                pct = T("جارٍ جلب معلومات الفيديو…")
+            if running and t.stage:
+                pct = T(STAGES[t.stage])
             else:
                 pct = bar(ratio) if t.size or not done else human(done)
             if running:
@@ -1910,6 +1947,8 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         for t in self.tasks.values():
             if t.busy():
                 t.thread.join(max(0, deadline - time.time()))
+        self.withdraw()  # إغلاق أداة التورنت قد يستغرق ثواني
+        torrent.shutdown()
         self.save()
         if self.server:  # تحرير المنفذ حتى لا تظن النسخة الجديدة أن البرنامج مفتوح
             self.server.shutdown()

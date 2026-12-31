@@ -6,6 +6,12 @@ LANGS = {"ar": "العربية", "en": "English", "no": "Norsk", "fr": "Françai
 ORDER = ("en", "no", "fr", "de", "es", "tr")
 
 TABLE = """
+إضافة ملف تورنت|Add torrent file|Legg til torrentfil|Ajouter un fichier torrent|Torrent-Datei hinzufügen|Añadir archivo torrent|Torrent dosyası ekle
+جارٍ تنزيل أداة التورنت…|Downloading the torrent tool…|Laster ned torrentverktøyet…|Téléchargement de l'outil torrent…|Torrent-Werkzeug wird geladen…|Descargando la herramienta torrent…|Torrent aracı indiriliyor…
+جارٍ البحث عن مصادر…|Looking for peers…|Søker etter kilder…|Recherche de sources…|Quellen werden gesucht…|Buscando fuentes…|Kaynaklar aranıyor…
+تعذر تشغيل أداة التورنت|Could not start the torrent tool|Kunne ikke starte torrentverktøyet|Impossible de lancer l'outil torrent|Torrent-Werkzeug konnte nicht gestartet werden|No se pudo iniciar la herramienta torrent|Torrent aracı başlatılamadı
+رابط magnet غير صالح|Invalid magnet link|Ugyldig magnetlenke|Lien magnet non valide|Ungültiger Magnet-Link|Enlace magnet no válido|Geçersiz magnet bağlantısı
+الرابط يجب أن يبدأ بـ http أو https أو magnet|The link must start with http, https or magnet|Lenken må starte med http, https eller magnet|Le lien doit commencer par http, https ou magnet|Der Link muss mit http, https oder magnet beginnen|El enlace debe empezar por http, https o magnet|Bağlantı http, https veya magnet ile başlamalı
 تأكيد الحذف|Confirm delete|Bekreft sletting|Confirmer la suppression|Löschen bestätigen|Confirmar eliminación|Silmeyi onayla
 حذف المحدد من القائمة؟|Remove the selected items from the list?|Fjerne de valgte fra listen?|Retirer la sélection de la liste ?|Auswahl aus der Liste entfernen?|¿Quitar la selección de la lista?|Seçilenler listeden kaldırılsın mı?
 حذف الملفات من القرص أيضاً|Also delete the files from disk|Slett også filene fra disken|Supprimer aussi les fichiers du disque|Dateien auch vom Datenträger löschen|Eliminar también los archivos del disco|Dosyaları diskten de sil
