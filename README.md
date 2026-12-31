@@ -33,6 +33,25 @@ and [Deno](https://deno.com) (MIT) if they are missing.
 
 Only download content you have the right to download.
 
+## Privacy
+
+The app has no telemetry and collects no personal data. It connects to the network only to:
+
+- download the files and videos you ask for
+- check for a new version when you choose to (GitHub)
+- update the video engine at startup and daily (PyPI); this can be turned off in Settings
+- download FFmpeg and Deno if they are missing (gyan.dev, GitHub)
+
+The browser extension talks only to the app on your own computer.
+Privacy statements of those services: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement),
+[PyPI](https://policies.python.org/pypi.org/Privacy-Notice/).
+
+## Code signing policy
+
+Releases are not signed yet. An application to the SignPath Foundation is planned.
+Committer, reviewer and release approver: [Max6630705](https://github.com/Max6630705).
+Release binaries are built from this repository by [GitHub Actions](.github/workflows/build.yml).
+
 ## Build from source
 
 1. Install Python from python.org

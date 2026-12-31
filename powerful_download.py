@@ -374,7 +374,7 @@ def category(name):
     return next((c for c, e in CATEGORIES.items() if ext in e.split()), "أخرى")
 
 
-VERSION = engine.app = "5.4"
+VERSION = engine.app = "5.5"
 ERROR_LOG = os.path.join(os.path.expanduser("~"), ".powerful_download_error.log")
 UPDATE_REPO = "Max6630705/Powerful-Download"  # مستودع المشروع على GitHub
 SORT_FOLDERS = False
@@ -613,6 +613,7 @@ class Extras:
 
         settings = menu("إعدادات", [])
         check(settings, "التشغيل مع Windows", "autostart")
+        check(settings, "تحديث أداة الفيديو تلقائياً", "engine_update")
         check(settings, "نافذة اكتمال التنزيل", "popup")
         check(settings, "نافذة معلومات التحميل قبل البدء", "ask_info")
         check(settings, "تأكيد قبل الحذف", "confirm_delete")
@@ -807,7 +808,7 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
         self.icon = tk.PhotoImage(data=ICON)
         self.iconphoto(True, self.icon)
         self.cfg = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"),
-                    "connections": 8, "active": 3, "limit": 0, "start": "", "stop": "", "dark": False, "lang": LANG, "autostart": True}
+                    "connections": 8, "active": 3, "limit": 0, "start": "", "stop": "", "dark": False, "lang": LANG, "autostart": True, "engine_update": True}
         try:
             with open(CONFIG, encoding="utf-8") as f:
                 self.cfg.update(json.load(f))
@@ -866,7 +867,8 @@ class App(Installer, Tools, Guide, Panels, Dialogs, Extras, tk.Tk):
             except Exception:
                 pass  # بلا اتصال أو تعذر التنزيل: تبقى النسخة الحالية
 
-        threading.Thread(target=work, daemon=True).start()
+        if self.cfg["engine_update"]:
+            threading.Thread(target=work, daemon=True).start()
         self.after(24 * 3600 * 1000, self.auto_engine)
 
     def first_guide(self):

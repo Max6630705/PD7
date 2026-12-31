@@ -343,6 +343,7 @@ class Installer:
             win.destroy()
             self.close()
 
+        label(body, text=T("يتصل البرنامج بمواقع GitHub و PyPI و gyan.dev للتحديثات وأدوات الفيديو، ولا يجمع بياناتك. يمكن إيقاف التحديث التلقائي من الإعدادات."))
         row = tk.Frame(body, bg=back)
         row.pack(pady=8)
         ttk.Button(row, text=T("تحديث") if installed else T("تثبيت"), style="Accent.TButton",
